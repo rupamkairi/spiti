@@ -51,6 +51,19 @@ function directAccess(
   return node.visibility === "public" ? "view" : "none";
 }
 
+function hasExplicitAccess(
+  node: {
+    ownerId: Id<"users">;
+    accessGrants: AccessGrant[];
+  },
+  userId: Id<"users">,
+): boolean {
+  return (
+    node.ownerId === userId ||
+    node.accessGrants.some((item) => item.userId === userId)
+  );
+}
+
 // Visibility itself never cascades. Only explicit grants and folder ownership
 // carry down to descendants; rooms are shared containers and never cascade.
 function cascadeContribution(
@@ -91,15 +104,26 @@ async function evaluateFolder(
   }
 
   let inherited: EffectiveAccess = "none";
+  let ancestorsAccessible = true;
   for (const ancestor of ancestors) {
     const effective = maxAccess(directAccess(ancestor, userId), inherited);
     if (effective === "none") {
-      return { access: "none", inheritedForChildren: "none" };
+      ancestorsAccessible = false;
     }
     inherited = maxAccess(inherited, cascadeContribution(ancestor, userId));
   }
 
-  const access = maxAccess(directAccess(folder, userId), inherited);
+  const ownDirect = directAccess(folder, userId);
+  const explicit = hasExplicitAccess(folder, userId);
+  let access = maxAccess(ownDirect, inherited);
+
+  // Public visibility never bypasses an inaccessible ancestor. An explicit
+  // grant or ownership on this node does, so sharing a private child directly
+  // works even when its parent was not shared.
+  if (!explicit && ownDirect === "view" && !ancestorsAccessible) {
+    access = inherited;
+  }
+
   const inheritedForChildren = maxAccess(
     inherited,
     cascadeContribution(folder, userId),
@@ -126,14 +150,14 @@ export async function getFileAccess(
   }
 
   const parentAccess = await evaluateFolder(ctx, userId, parent);
-  if (parentAccess.access === "none") {
+  const ownDirect = directAccess(file, userId);
+  const explicit = hasExplicitAccess(file, userId);
+
+  if (parentAccess.access === "none" && !explicit) {
     return "none";
   }
 
-  return maxAccess(
-    directAccess(file, userId),
-    parentAccess.inheritedForChildren,
-  );
+  return maxAccess(ownDirect, parentAccess.inheritedForChildren);
 }
 
 export function defaultChildVisibility(

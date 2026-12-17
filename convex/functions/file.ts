@@ -9,10 +9,7 @@ import {
   getFolderAccess,
   prepareAccessGrants,
 } from "../lib/access";
-import {
-  accessGrantsValidator,
-  visibilityValidator,
-} from "../lib/validators";
+import { accessGrantsValidator, visibilityValidator } from "../lib/validators";
 
 async function resolveObjects(
   ctx: QueryCtx,
@@ -34,9 +31,7 @@ async function resolveObjects(
   );
 
   return resolved.filter(
-    (
-      object,
-    ): object is Doc<"objects"> & { url: string | null | undefined } =>
+    (object): object is Doc<"objects"> & { url: string | null | undefined } =>
       object !== null,
   );
 }
@@ -130,6 +125,7 @@ export const createFile = mutation({
   args: {
     name: v.string(),
     parentId: v.id("folders"),
+    visibility: v.optional(visibilityValidator),
   },
   handler: async (ctx, args) => {
     const userId = await getAuthUserId(ctx);
@@ -150,6 +146,9 @@ export const createFile = mutation({
     if (parentAccess === "none") {
       throw new Error("Folder not found");
     }
+    if (!canEdit(parentAccess)) {
+      throw new Error("You do not have permission to add content here");
+    }
 
     const now = new Date().toISOString();
     const contentId = await ctx.db.insert("content", {
@@ -167,7 +166,7 @@ export const createFile = mutation({
       ownerId: userId,
       parentId: args.parentId,
       contentId,
-      visibility: defaultChildVisibility(parent),
+      visibility: args.visibility ?? defaultChildVisibility(parent),
       accessGrants: [],
       createdAt: now,
       updatedAt: now,

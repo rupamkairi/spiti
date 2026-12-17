@@ -7,6 +7,9 @@ import {
   DefaultObjectPreview,
 } from "./previews/ObjectPreviews";
 import { EmbedPreview } from "./previews/EmbedPreview";
+import Icon from "@/components/ui/Icon";
+import EmptyState from "@/components/ui/EmptyState";
+import { formatDate, objectTypeLabel } from "@/lib/format";
 
 export default function ObjectList() {
   const objects = useQuery(api.functions.object.listObjects);
@@ -14,17 +17,21 @@ export default function ObjectList() {
 
   if (objects === undefined) {
     return (
-      <div className="flex justify-center p-8">
-        <span className="loading loading-spinner loading-lg"></span>
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+        {[0, 1, 2, 3].map((item) => (
+          <div key={item} className="skeleton h-[248px] rounded-2xl" />
+        ))}
       </div>
     );
   }
 
   if (objects.length === 0) {
     return (
-      <div className="text-center text-base-content/60 py-8">
-        No objects found. Upload some files or add links to get started!
-      </div>
+      <EmptyState
+        icon="image"
+        title="Your objects shelf is empty"
+        description="Upload an image or video, or save a link to watch later. Objects can be attached to any file."
+      />
     );
   }
 
@@ -55,46 +62,52 @@ export default function ObjectList() {
     return <DefaultObjectPreview type={object.type} />;
   };
 
+  const typeIcon = (type: string) => {
+    if (type.startsWith("link/")) return "link" as const;
+    if (type.startsWith("image/")) return "image" as const;
+    return "file" as const;
+  };
+
   return (
-    <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
+    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
       {objects.map((object) => (
-        <div
+        <article
           key={object._id}
-          className="card bg-base-100 shadow-sm hover:shadow-md transition-shadow"
+          className="group overflow-hidden rounded-2xl border border-base-300/70 bg-base-100 transition-colors hover:border-base-content/20"
         >
-          <figure className="aspect-square bg-base-200 overflow-hidden relative group">
+          <figure className="relative aspect-[4/3] overflow-hidden bg-base-200">
             {renderPreview(object)}
             <button
+              type="button"
               onClick={() => {
-                if (confirm("Are you sure you want to delete this object?")) {
+                if (
+                  confirm(`Delete “${object.name}”? This cannot be undone.`)
+                ) {
                   void deleteObject({ objectId: object._id });
                 }
               }}
-              className="btn btn-circle btn-error btn-xs absolute top-2 right-2 opacity-0 group-hover:opacity-100 transition-opacity z-10"
+              className="absolute right-2 top-2 z-10 flex h-8 w-8 items-center justify-center rounded-full border border-base-300/70 bg-base-100 text-base-content/65 opacity-100 transition hover:bg-error hover:text-error-content sm:opacity-0 sm:group-hover:opacity-100 sm:focus-visible:opacity-100"
               title="Delete"
+              aria-label={`Delete ${object.name}`}
             >
-              ✕
+              <Icon name="x" size={14} />
             </button>
           </figure>
-          <div className="card-body p-4">
-            <h3
-              className="card-title text-sm truncate block"
-              title={object.name}
-            >
+          <div className="p-3.5">
+            <h3 className="truncate text-sm font-medium" title={object.name}>
               {object.name}
             </h3>
-            <div className="flex justify-between items-center mt-1">
-              <span className="text-xs text-base-content/60 uppercase font-bold">
-                {object.type.includes("/")
-                  ? object.type.split("/")[1]
-                  : object.type}
+            <div className="mt-1.5 flex items-center justify-between gap-2 text-xs text-base-content/65">
+              <span className="inline-flex items-center gap-1.5">
+                <Icon name={typeIcon(object.type)} size={13} />
+                {objectTypeLabel(object.type)}
               </span>
-              <div className="text-xs text-base-content/60">
-                {new Date(object.createdAt).toLocaleDateString()}
-              </div>
+              <time dateTime={object.createdAt}>
+                {formatDate(object.createdAt)}
+              </time>
             </div>
           </div>
-        </div>
+        </article>
       ))}
     </div>
   );

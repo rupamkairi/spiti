@@ -1,15 +1,39 @@
 import { getAuthUserId } from "@convex-dev/auth/server";
 import { v } from "convex/values";
 import { mutation, query } from "../_generated/server";
+import type { Doc, Id } from "../_generated/dataModel";
 import {
+  canEdit,
   defaultChildVisibility,
+  getFileAccess,
   getFolderAccess,
   prepareAccessGrants,
 } from "../lib/access";
 import {
   accessGrantsValidator,
+  folderKindValidator,
   visibilityValidator,
 } from "../lib/validators";
+
+export const getHallRoom = query({
+  args: {},
+  handler: async (ctx) => {
+    const userId = await getAuthUserId(ctx);
+    if (!userId) {
+      return null;
+    }
+
+    const hall = await ctx.db
+      .query("folders")
+      .withIndex("by_slug", (q) => q.eq("slug", "hall"))
+      .first();
+    if (!hall) {
+      return null;
+    }
+    const access = await getFolderAccess(ctx, userId, hall);
+    return access === "none" ? null : hall;
+  },
+});
 
 export const listRooms = query({
   args: {},
@@ -19,11 +43,18 @@ export const listRooms = query({
       throw new Error("Unauthenticated");
     }
 
-    const rooms = await ctx.db
+    const topLevel = await ctx.db
       .query("folders")
       .withIndex("by_parentId", (q) => q.eq("parentId", null))
-      .filter((q) => q.eq(q.field("kind"), "room"))
       .collect();
+
+    const rooms = [];
+    for (const folder of topLevel) {
+      if (folder.kind !== "room") continue;
+      if ((await getFolderAccess(ctx, userId, folder)) !== "none") {
+        rooms.push(folder);
+      }
+    }
 
     return rooms.sort((a, b) => {
       const aRank = a.slug === "hall" ? 0 : 1;
@@ -71,6 +102,57 @@ export const listFolders = query({
   },
 });
 
+export const listChildren = query({
+  args: {
+    parentId: v.id("folders"),
+  },
+  handler: async (ctx, args) => {
+    const userId = await getAuthUserId(ctx);
+    if (!userId) {
+      throw new Error("Unauthenticated");
+    }
+
+    const parent = await ctx.db.get("folders", args.parentId);
+    if (!parent) {
+      throw new Error("Folder not found");
+    }
+    const parentAccess = await getFolderAccess(ctx, userId, parent);
+    if (parentAccess === "none") {
+      throw new Error("Folder not found");
+    }
+
+    const childFolders = await ctx.db
+      .query("folders")
+      .withIndex("by_parentId", (q) => q.eq("parentId", args.parentId))
+      .collect();
+
+    const rooms: Array<Doc<"folders">> = [];
+    const folders: Array<Doc<"folders">> = [];
+    for (const child of childFolders) {
+      if ((await getFolderAccess(ctx, userId, child)) === "none") continue;
+      if (child.kind === "room") {
+        rooms.push(child);
+      } else {
+        folders.push(child);
+      }
+    }
+
+    const fileCandidates = await ctx.db
+      .query("files")
+      .withIndex("by_parentId", (q) => q.eq("parentId", args.parentId))
+      .collect();
+
+    const files: Array<Doc<"files">> = [];
+    for (const file of fileCandidates) {
+      if ((await getFileAccess(ctx, userId, file)) !== "none") {
+        files.push(file);
+      }
+    }
+
+    return { rooms, folders, files };
+  },
+});
+
 export const getFolder = query({
   args: {
     folderId: v.id("folders"),
@@ -95,9 +177,41 @@ export const getFolder = query({
   },
 });
 
+export const getFolderPath = query({
+  args: {
+    folderId: v.id("folders"),
+  },
+  handler: async (ctx, args) => {
+    const userId = await getAuthUserId(ctx);
+    if (!userId) {
+      throw new Error("Unauthenticated");
+    }
+
+    const trail: Array<{
+      _id: Id<"folders">;
+      name: string;
+      kind: "room" | "folder";
+    }> = [];
+    const seen = new Set<string>();
+    let currentId: Id<"folders"> | null = args.folderId;
+
+    while (currentId && !seen.has(currentId)) {
+      seen.add(currentId);
+      const folder: Doc<"folders"> | null = await ctx.db.get("folders", currentId);
+      if (!folder) break;
+      if ((await getFolderAccess(ctx, userId, folder)) === "none") break;
+      trail.unshift({ _id: folder._id, name: folder.name, kind: folder.kind });
+      currentId = folder.parentId;
+    }
+
+    return trail;
+  },
+});
+
 export const createRoom = mutation({
   args: {
     name: v.string(),
+    visibility: v.optional(visibilityValidator),
   },
   handler: async (ctx, args) => {
     const userId = await getAuthUserId(ctx);
@@ -116,7 +230,7 @@ export const createRoom = mutation({
       ownerId: userId,
       parentId: null,
       kind: "room",
-      visibility: "public",
+      visibility: args.visibility ?? "public",
       accessGrants: [],
       createdAt: now,
       updatedAt: now,
@@ -128,6 +242,8 @@ export const createFolder = mutation({
   args: {
     name: v.string(),
     parentId: v.id("folders"),
+    visibility: v.optional(visibilityValidator),
+    kind: v.optional(folderKindValidator),
   },
   handler: async (ctx, args) => {
     const userId = await getAuthUserId(ctx);
@@ -148,14 +264,17 @@ export const createFolder = mutation({
     if (access === "none") {
       throw new Error("Folder not found");
     }
+    if (!canEdit(access)) {
+      throw new Error("You do not have permission to add content here");
+    }
 
     const now = new Date().toISOString();
     return await ctx.db.insert("folders", {
       name,
       ownerId: userId,
       parentId: args.parentId,
-      kind: "folder",
-      visibility: defaultChildVisibility(parent),
+      kind: args.kind ?? "folder",
+      visibility: args.visibility ?? defaultChildVisibility(parent),
       accessGrants: [],
       createdAt: now,
       updatedAt: now,
@@ -179,10 +298,6 @@ export const setFolderAccess = mutation({
     if (!folder) {
       throw new Error("Folder not found");
     }
-    if (folder.kind === "room") {
-      throw new Error("Rooms are always visible");
-    }
-
     const access = await getFolderAccess(ctx, userId, folder);
     if (access !== "owner") {
       throw new Error("Only the folder owner can manage access");
@@ -215,8 +330,8 @@ export const deleteFolder = mutation({
     if (!folder) {
       throw new Error("Folder not found");
     }
-    if (folder.kind === "room") {
-      throw new Error("Rooms cannot be deleted");
+    if (folder.kind === "room" && folder.parentId === null) {
+      throw new Error("Top-level rooms cannot be deleted");
     }
 
     const access = await getFolderAccess(ctx, userId, folder);
@@ -229,7 +344,7 @@ export const deleteFolder = mutation({
       .withIndex("by_parentId", (q) => q.eq("parentId", args.folderId))
       .first();
     if (childFolder) {
-      throw new Error("Folder is not empty");
+      throw new Error("Only empty rooms and folders can be deleted");
     }
 
     const childFile = await ctx.db
@@ -237,7 +352,7 @@ export const deleteFolder = mutation({
       .withIndex("by_parentId", (q) => q.eq("parentId", args.folderId))
       .first();
     if (childFile) {
-      throw new Error("Folder is not empty");
+      throw new Error("Only empty rooms and folders can be deleted");
     }
 
     await ctx.db.delete("folders", args.folderId);

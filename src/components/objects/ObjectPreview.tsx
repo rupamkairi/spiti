@@ -64,18 +64,18 @@ export function ObjectPreview({
 
   return (
     <div className={`${sizeClasses} ${className}`}>
-      <div className="relative w-full h-full overflow-hidden rounded-lg">
+      <div className="relative h-full w-full overflow-hidden rounded-xl border border-base-300/70 bg-base-200">
         {renderPreview()}
       </div>
       {showCaption && caption && (
-        <div className="mt-2 text-sm text-base-content/70">
+        <div className="mt-2 text-sm text-base-content/65">
           {onCaptionChange ? (
             <input
               type="text"
               value={caption}
               onChange={(e) => onCaptionChange(e.target.value)}
               className="input input-sm w-full"
-              placeholder="Add caption..."
+              placeholder="Add a caption…"
             />
           ) : (
             <p className="truncate">{caption}</p>

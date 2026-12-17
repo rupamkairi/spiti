@@ -3,44 +3,80 @@ import ObjectUpload from "@/components/objects/ObjectUpload";
 import LinkUpload from "@/components/objects/LinkUpload";
 import ObjectList from "@/components/objects/ObjectList";
 import { useState } from "react";
+import PageHeader from "@/components/ui/PageHeader";
+import { useDocumentTitle } from "@/lib/format";
 
 export const Route = createFileRoute("/objects/")({
   component: ObjectsPage,
 });
 
 function ObjectsPage() {
+  useDocumentTitle("Objects");
   const [activeTab, setActiveTab] = useState<"upload" | "link">("upload");
+
+  const tabClass = (active: boolean) =>
+    `rounded-lg px-3 py-2 text-sm font-medium transition-colors ${
+      active
+        ? "bg-base-100 text-base-content shadow-sm"
+        : "text-base-content/65 hover:text-base-content"
+    }`;
 
   return (
     <div className="space-y-8">
-      <div className="flex flex-col md:flex-row justify-between items-center gap-4 border-b pb-4">
-        <h1 className="text-3xl font-bold">Objects</h1>
-      </div>
+      <PageHeader
+        title="Objects"
+        description="Images, videos, audio and links that live in your house. Attach them to any file."
+      />
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-        <div className="lg:col-span-1">
-          <div className="flex w-full mb-4">
+      <div className="grid gap-8 lg:grid-cols-[minmax(0,300px)_minmax(0,1fr)] lg:items-start">
+        <aside className="rounded-2xl border border-base-300/70 bg-base-100 p-4">
+          <div
+            role="tablist"
+            aria-label="Add an object"
+            className="grid grid-cols-2 gap-1 rounded-xl bg-base-200/70 p-1"
+          >
             <button
-              className={`flex-1 btn btn-sm rounded-r-none ${activeTab === "upload" ? "btn-primary" : "btn-outline"}`}
+              type="button"
+              role="tab"
+              aria-selected={activeTab === "upload"}
+              className={tabClass(activeTab === "upload")}
               onClick={() => setActiveTab("upload")}
             >
-              Upload Object
+              Upload
             </button>
             <button
-              className={`flex-1 btn btn-sm rounded-l-none ${activeTab === "link" ? "btn-primary" : "btn-outline"}`}
+              type="button"
+              role="tab"
+              aria-selected={activeTab === "link"}
+              className={tabClass(activeTab === "link")}
               onClick={() => setActiveTab("link")}
             >
-              Add Link
+              Add link
             </button>
           </div>
 
-          {activeTab === "upload" ? <ObjectUpload /> : <LinkUpload />}
-        </div>
+          <div className="mt-5">
+            {activeTab === "upload" ? <ObjectUpload /> : <LinkUpload />}
+          </div>
+        </aside>
 
-        <div className="lg:col-span-2">
-          <h2 className="text-xl font-semibold mb-4">Your Objects</h2>
+        <section
+          className="min-w-0 space-y-4"
+          aria-labelledby="library-heading"
+        >
+          <div className="flex items-baseline justify-between gap-3">
+            <h2
+              id="library-heading"
+              className="font-display text-xl font-semibold"
+            >
+              Library
+            </h2>
+            <p className="text-sm text-base-content/65">
+              Your uploads and links
+            </p>
+          </div>
           <ObjectList />
-        </div>
+        </section>
       </div>
     </div>
   );

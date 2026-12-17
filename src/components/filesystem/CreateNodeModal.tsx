@@ -3,50 +3,135 @@ import { useState } from "react";
 import { api } from "@/convex/_generated/api";
 import { Id } from "@/convex/_generated/dataModel";
 import Button from "../editors/Buttons";
+import Icon, { type IconName } from "../ui/Icon";
+
+type Visibility = "public" | "private";
+type NodeKind = "room" | "folder" | "file";
+
+export type CreateParentContext = {
+  name: string;
+  kind: "room" | "folder";
+  isHall: boolean;
+  visibility: Visibility;
+};
 
 interface CreateNodeModalProps {
   isOpen: boolean;
   onClose: () => void;
   parentId: Id<"folders"> | null;
+  parent?: CreateParentContext | null;
+  initialKind?: "folder" | "file" | "room";
 }
 
-type NodeKind = "room" | "folder" | "file";
+const KIND_COPY: Record<
+  Exclude<NodeKind, "room">,
+  { label: string; description: string; placeholder: string }
+> = {
+  folder: {
+    label: "Folder",
+    description: "Group related files and folders together.",
+    placeholder: "e.g. Photos",
+  },
+  file: {
+    label: "File",
+    description: "A page for writing, with room for objects.",
+    placeholder: "e.g. Trip notes",
+  },
+};
 
-export default function CreateNodeModal({
-  isOpen,
+export default function CreateNodeModal(props: CreateNodeModalProps) {
+  if (!props.isOpen) return null;
+  return <CreateNodeModalContent {...props} />;
+}
+
+function CreateNodeModalContent({
   onClose,
   parentId,
+  parent = null,
+  initialKind,
 }: CreateNodeModalProps) {
   const createRoom = useMutation(api.functions.folder.createRoom);
   const createFolder = useMutation(api.functions.folder.createFolder);
   const createFile = useMutation(api.functions.file.createFile);
 
-  const [kind, setKind] = useState<NodeKind>(
-    parentId === null ? "room" : "folder",
+  const isRoot = parentId === null;
+  const defaultVisibility: Visibility = parent
+    ? parent.kind === "room"
+      ? parent.isHall
+        ? "public"
+        : "private"
+      : parent.visibility
+    : "public";
+
+  const [kind, setKind] = useState<"folder" | "file">(
+    initialKind === "file" ? "file" : "folder",
   );
+  const [asRoom, setAsRoom] = useState(initialKind === "room");
   const [name, setName] = useState("");
+  const [visibility, setVisibility] = useState<Visibility>(defaultVisibility);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  if (!isOpen) return null;
+  const effectiveKind: NodeKind = isRoot
+    ? "room"
+    : kind === "file"
+      ? "file"
+      : asRoom
+        ? "room"
+        : "folder";
 
-  const isRoot = parentId === null;
+  const copy = KIND_COPY[kind];
+  const title =
+    effectiveKind === "room"
+      ? "New room"
+      : effectiveKind === "file"
+        ? "New file"
+        : "New folder";
+  const submitLabel =
+    effectiveKind === "room"
+      ? "Create room"
+      : effectiveKind === "file"
+        ? "Create file"
+        : "Create folder";
+  const namePlaceholder =
+    effectiveKind === "room" ? "e.g. Study" : copy.placeholder;
+
+  const defaultNote = parent
+    ? parent.kind === "room"
+      ? parent.isHall
+        ? "Hall is open to the house, so new items here start public."
+        : `New items in ${parent.name} start private.`
+      : `Inherits ${parent.name}'s current visibility by default.`
+    : "";
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+    const trimmedName = name.trim();
+    if (!trimmedName) return;
+
     setIsLoading(true);
     setError(null);
 
     void (async () => {
       try {
-        if (kind === "room") {
-          await createRoom({ name });
-        } else if (kind === "folder" && parentId !== null) {
-          await createFolder({ name, parentId });
-        } else if (kind === "file" && parentId !== null) {
-          await createFile({ name, parentId });
+        if (isRoot) {
+          await createRoom({ name: trimmedName });
+        } else if (parentId !== null) {
+          if (effectiveKind === "file") {
+            await createFile({
+              name: trimmedName,
+              parentId,
+              visibility,
+            });
+          } else {
+            await createFolder({
+              name: trimmedName,
+              parentId,
+              visibility,
+              kind: effectiveKind === "room" ? "room" : "folder",
+            });
+          }
         }
-        setName("");
         onClose();
       } catch (err) {
         setError(err instanceof Error ? err.message : "Failed to create");
@@ -58,87 +143,248 @@ export default function CreateNodeModal({
 
   return (
     <dialog className="modal modal-open">
-      <div className="modal-box">
-        <h3 className="font-bold text-lg">
-          {isRoot ? "Create Room" : "Create New"}
-        </h3>
+      <div className="modal-box w-11/12 max-w-lg overflow-hidden rounded-2xl border border-base-300/70 bg-base-100 p-0 shadow-xl">
+        <div className="border-b border-base-300/60 px-6 py-5">
+          <h3 className="font-display text-xl font-semibold tracking-[-0.02em]">
+            {title}
+          </h3>
+          <p className="mt-1 text-sm text-base-content/65">
+            {isRoot
+              ? "Rooms are shared with everyone in the house."
+              : `In ${parent?.name ?? "this folder"}`}
+          </p>
+        </div>
+
         <form onSubmit={handleSubmit}>
-          <div className="py-4 space-y-4">
-            {isRoot ? (
-              <p className="text-sm text-base-content/60">
-                New rooms are visible to everyone in the house.
-              </p>
-            ) : (
-              <div className="form-control">
-                <span className="label-text font-semibold mb-2">Type</span>
-                <div className="flex gap-6">
-                  <label className="label cursor-pointer gap-2 p-0">
-                    <input
-                      type="radio"
-                      name="kind"
-                      className="radio radio-primary"
-                      checked={kind === "folder"}
-                      onChange={() => setKind("folder")}
-                    />
-                    <span className="label-text">Folder</span>
-                  </label>
-                  <label className="label cursor-pointer gap-2 p-0">
-                    <input
-                      type="radio"
-                      name="kind"
-                      className="radio radio-primary"
-                      checked={kind === "file"}
-                      onChange={() => setKind("file")}
-                    />
-                    <span className="label-text">File</span>
-                  </label>
+          <div className="space-y-5 px-6 py-5">
+            {!isRoot && (
+              <fieldset>
+                <legend className="mb-2 text-sm font-medium">
+                  What are you creating?
+                </legend>
+                <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+                  {(["folder", "file"] as const).map((option) => {
+                    const optionCopy = KIND_COPY[option];
+                    return (
+                      <OptionCard
+                        key={option}
+                        name="node-kind"
+                        value={option}
+                        checked={kind === option}
+                        onChange={() => setKind(option)}
+                        icon={option === "folder" ? "folder" : "file"}
+                        label={
+                          option === "folder" && asRoom
+                            ? "Room"
+                            : optionCopy.label
+                        }
+                        description={
+                          option === "folder" && asRoom
+                            ? "A space inside here, with its own page and contents."
+                            : optionCopy.description
+                        }
+                        disabled={isLoading}
+                      />
+                    );
+                  })}
                 </div>
-              </div>
+
+                {kind === "folder" && (
+                  <label className="mt-3 flex cursor-pointer items-start justify-between gap-4 rounded-xl border border-base-300/80 p-3.5 transition-colors hover:border-base-content/25 hover:bg-base-200/40">
+                    <span className="flex items-start gap-3">
+                      <span
+                        className={`mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl transition-colors ${
+                          asRoom
+                            ? "bg-primary/12 text-primary"
+                            : "bg-base-200 text-base-content/65"
+                        }`}
+                      >
+                        <Icon name="door" size={18} />
+                      </span>
+                      <span className="min-w-0">
+                        <span className="block text-sm font-medium">
+                          Create as a room
+                        </span>
+                        <span className="mt-0.5 block text-xs leading-relaxed text-base-content/65">
+                          Gives it its own room page and a Room badge alongside
+                          folders and files.
+                        </span>
+                      </span>
+                    </span>
+                    <input
+                      type="checkbox"
+                      className="toggle toggle-primary mt-1 shrink-0"
+                      checked={asRoom}
+                      onChange={(event) => setAsRoom(event.target.checked)}
+                      disabled={isLoading}
+                      aria-label="Create as a room"
+                    />
+                  </label>
+                )}
+              </fieldset>
             )}
 
-            <div className="form-control w-full">
-              <label className="label">
-                <span className="label-text font-semibold">Name</span>
+            <div>
+              <label
+                className="mb-1.5 block text-sm font-medium"
+                htmlFor="create-node-name"
+              >
+                Name
               </label>
               <input
+                id="create-node-name"
                 type="text"
-                placeholder="Enter name..."
-                className="input input-bordered w-full"
+                placeholder={isRoot ? "e.g. Study" : namePlaceholder}
+                className="input w-full"
                 value={name}
                 onChange={(e) => setName(e.target.value)}
                 required
                 autoFocus
+                disabled={isLoading}
               />
             </div>
 
+            {isRoot ? (
+              <div className="rounded-xl border border-base-300/70 bg-base-200/40 p-3.5 text-sm leading-relaxed text-base-content/65">
+                Everyone in the house can see a room. Anything you add inside a
+                new room starts private.
+              </div>
+            ) : (
+              <fieldset>
+                <legend className="text-sm font-medium">Visibility</legend>
+                <p className="mb-2 mt-0.5 text-xs text-base-content/65">
+                  {defaultNote}
+                </p>
+                <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+                  {(
+                    [
+                      {
+                        value: "public",
+                        label: "Public",
+                        description: "Anyone in the house can view it.",
+                        icon: "globe" as const,
+                      },
+                      {
+                        value: "private",
+                        label: "Private",
+                        description: "Only you and people you share it with.",
+                        icon: "lock" as const,
+                      },
+                    ] as const
+                  ).map((option) => (
+                    <OptionCard
+                      key={option.value}
+                      name="node-visibility"
+                      value={option.value}
+                      checked={visibility === option.value}
+                      onChange={() => setVisibility(option.value)}
+                      icon={option.icon}
+                      label={option.label}
+                      description={option.description}
+                      disabled={isLoading}
+                    />
+                  ))}
+                </div>
+                <p className="mt-2 text-xs text-base-content/65">
+                  You can change this or share with specific people afterward.
+                </p>
+              </fieldset>
+            )}
+
             {error && (
-              <div className="alert alert-error text-sm">
-                <span>{error}</span>
+              <div
+                role="alert"
+                className="flex items-center gap-2 rounded-xl border border-error/30 bg-error/10 px-3.5 py-2.5 text-sm text-error"
+              >
+                {error}
               </div>
             )}
           </div>
 
-          <div className="modal-action">
-            <Button className="btn" onClick={onClose} disabled={isLoading}>
+          <div className="flex justify-end gap-2 border-t border-base-300/60 px-6 py-4">
+            <Button
+              className="btn btn-ghost"
+              onClick={onClose}
+              disabled={isLoading}
+            >
               Cancel
             </Button>
             <Button
               type="submit"
-              className="btn btn-primary"
+              className="btn btn-primary min-w-32"
               disabled={isLoading || !name.trim()}
             >
               {isLoading ? (
                 <span className="loading loading-spinner loading-xs"></span>
               ) : (
-                "Create"
+                submitLabel
               )}
             </Button>
           </div>
         </form>
       </div>
       <form method="dialog" className="modal-backdrop">
-        <Button onClick={onClose}>close</Button>
+        <Button onClick={onClose} disabled={isLoading}>
+          close
+        </Button>
       </form>
     </dialog>
+  );
+}
+
+type OptionCardProps = {
+  name: string;
+  value: string;
+  checked: boolean;
+  onChange: () => void;
+  icon: IconName;
+  label: string;
+  description: string;
+  disabled?: boolean;
+};
+
+function OptionCard({
+  name,
+  value,
+  checked,
+  onChange,
+  icon,
+  label,
+  description,
+  disabled,
+}: OptionCardProps) {
+  return (
+    <label
+      className={`flex cursor-pointer items-start gap-3 rounded-xl border p-3.5 transition-colors ${
+        checked
+          ? "border-primary bg-primary/[0.06]"
+          : "border-base-300/80 hover:border-base-content/25 hover:bg-base-200/40"
+      } ${disabled ? "pointer-events-none opacity-60" : ""}`}
+    >
+      <span
+        className={`mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl transition-colors ${
+          checked
+            ? "bg-primary/12 text-primary"
+            : "bg-base-200 text-base-content/65"
+        }`}
+      >
+        <Icon name={icon} size={18} />
+      </span>
+      <span className="min-w-0 flex-1">
+        <span className="block text-sm font-medium">{label}</span>
+        <span className="mt-0.5 block text-xs leading-relaxed text-base-content/65">
+          {description}
+        </span>
+      </span>
+      <input
+        type="radio"
+        name={name}
+        value={value}
+        checked={checked}
+        onChange={onChange}
+        disabled={disabled}
+        className="radio radio-primary radio-sm mt-1.5 shrink-0"
+      />
+    </label>
   );
 }

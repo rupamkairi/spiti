@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import FolderContent from "@/components/filesystem/FolderContent";
+import FolderView from "@/components/filesystem/FolderView";
 import { Id } from "@/convex/_generated/dataModel";
 
 export const Route = createFileRoute("/folders/$folderId")({
@@ -9,5 +9,5 @@ export const Route = createFileRoute("/folders/$folderId")({
 function RouteComponent() {
   const { folderId } = Route.useParams();
 
-  return <FolderContent containerId={folderId as Id<"folders">} />;
+  return <FolderView containerId={folderId as Id<"folders">} />;
 }

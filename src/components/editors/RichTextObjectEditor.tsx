@@ -1,8 +1,9 @@
 import { EditorContent, useEditor } from "@tiptap/react";
-import StarterKit from "@tiptap/starter-kit";
-import Button from "./Buttons";
-import { ObjectNode } from "./extensions/ObjectNode";
 import { useMutation } from "convex/react";
+import type { ReactNode } from "react";
+import StarterKit from "@tiptap/starter-kit";
+import Icon from "@/components/ui/Icon";
+import { ObjectNode } from "./extensions/ObjectNode";
 import { api } from "@/convex/_generated/api";
 import { Id } from "@/convex/_generated/dataModel";
 
@@ -15,13 +16,9 @@ export type RichTextObjectEditorProps = {
 };
 
 export default function RichTextObjectEditor(props: RichTextObjectEditorProps) {
-  const generateUploadUrl = useMutation(
-    api.functions.object.generateUploadUrl,
-  );
+  const generateUploadUrl = useMutation(api.functions.object.generateUploadUrl);
   const saveObject = useMutation(api.functions.object.saveObject);
-  const attachObjectToFile = useMutation(
-    api.functions.file.attachObjectToFile,
-  );
+  const attachObjectToFile = useMutation(api.functions.file.attachObjectToFile);
 
   const initialJson = (() => {
     try {
@@ -111,44 +108,77 @@ export default function RichTextObjectEditor(props: RichTextObjectEditorProps) {
   };
 
   return (
-    <div className="flex flex-col gap-2">
+    <div className="flex flex-col">
       {props.editable !== false && (
-        <div className="flex flex-wrap gap-1 items-center border rounded-md p-1 bg-base-100">
-          <Button
+        <div className="flex flex-wrap items-center gap-1 border-b border-base-300/60 bg-base-200/35 px-3 py-2">
+          <ToolbarButton
+            label="Bold"
+            title="Bold"
+            pressed={editor.isActive("bold")}
             onClick={() => editor.chain().focus().toggleBold().run()}
-            active={editor.isActive("bold")}
           >
-            Bold
-          </Button>
-          <Button
+            <span className="font-bold">B</span>
+          </ToolbarButton>
+          <ToolbarButton
+            label="Italic"
+            title="Italic"
+            pressed={editor.isActive("italic")}
             onClick={() => editor.chain().focus().toggleItalic().run()}
-            active={editor.isActive("italic")}
           >
-            Italic
-          </Button>
-          <Button
+            <span className="font-serif italic">I</span>
+          </ToolbarButton>
+          <ToolbarButton
+            label="Strikethrough"
+            title="Strikethrough"
+            pressed={editor.isActive("strike")}
             onClick={() => editor.chain().focus().toggleStrike().run()}
-            active={editor.isActive("strike")}
           >
-            Strike
-          </Button>
-          <div className="divider divider-horizontal mx-1"></div>
-          <Button onClick={() => void insertObject()} active={false}>
-            📷 Object
-          </Button>
+            <span className="line-through">S</span>
+          </ToolbarButton>
+          <span className="mx-1 h-4 w-px bg-base-300" aria-hidden="true" />
+          <button
+            type="button"
+            onClick={() => void insertObject()}
+            className="inline-flex h-8 items-center gap-1.5 rounded-lg px-2.5 text-sm font-medium text-base-content/65 transition-colors hover:bg-base-200 hover:text-base-content"
+          >
+            <Icon name="image" size={15} />
+            Insert object
+          </button>
         </div>
       )}
 
-      <EditorContent
-        editor={editor}
-        className="prose prose-sm max-w-none border rounded-md p-3 min-h-[200px] bg-base-100"
-      />
-
-      {props.placeholder && !editor.getText() && (
-        <div className="text-base-content/50 text-sm -mt-8 ml-3 pointer-events-none">
-          {props.placeholder}
-        </div>
-      )}
+      <EditorContent editor={editor} className="rte-content" />
     </div>
+  );
+}
+
+function ToolbarButton({
+  children,
+  label,
+  title,
+  pressed,
+  onClick,
+}: {
+  children: ReactNode;
+  label: string;
+  title: string;
+  pressed: boolean;
+  onClick: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      title={title}
+      aria-label={label}
+      aria-pressed={pressed}
+      onClick={onClick}
+      className={`inline-flex h-8 min-w-8 items-center justify-center gap-1.5 rounded-lg px-2.5 text-sm font-medium transition-colors ${
+        pressed
+          ? "bg-primary text-primary-content"
+          : "text-base-content/65 hover:bg-base-200 hover:text-base-content"
+      }`}
+    >
+      {children}
+    </button>
   );
 }

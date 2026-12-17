@@ -1,3 +1,6 @@
+import Icon from "@/components/ui/Icon";
+import { objectTypeLabel } from "@/lib/format";
+
 interface ObjectPreviewProps {
   url: string;
   name: string;
@@ -9,7 +12,7 @@ export function ImagePreview({ url, name }: ObjectPreviewProps) {
     <img
       src={url}
       alt={name}
-      className="object-cover w-full h-full"
+      className="h-full w-full object-cover"
       loading="lazy"
     />
   );
@@ -17,7 +20,7 @@ export function ImagePreview({ url, name }: ObjectPreviewProps) {
 
 export function VideoPreview({ url }: ObjectPreviewProps) {
   return (
-    <video controls className="w-full h-full object-cover">
+    <video controls className="h-full w-full object-cover">
       <source src={url} type="video/mp4" />
       Your browser does not support the video tag.
     </video>
@@ -26,7 +29,7 @@ export function VideoPreview({ url }: ObjectPreviewProps) {
 
 export function AudioPreview({ url }: ObjectPreviewProps) {
   return (
-    <div className="flex items-center justify-center w-full h-full bg-base-200 p-4">
+    <div className="flex h-full w-full items-center justify-center bg-base-200 p-4">
       <audio controls className="w-full">
         <source src={url} />
         Your browser does not support the audio element.
@@ -37,10 +40,10 @@ export function AudioPreview({ url }: ObjectPreviewProps) {
 
 export function DefaultObjectPreview({ type }: { type: string }) {
   return (
-    <div className="flex flex-col items-center justify-center w-full h-full text-base-content/50">
-      <span className="text-4xl mb-2">📄</span>
-      <span className="text-xs uppercase font-bold">
-        {type.split("/")[1] || "OBJECT"}
+    <div className="flex h-full w-full flex-col items-center justify-center gap-2 bg-base-200/60 text-base-content/65">
+      <Icon name={type.startsWith("link/") ? "link" : "file"} size={28} />
+      <span className="text-xs font-medium text-base-content/65">
+        {objectTypeLabel(type)}
       </span>
     </div>
   );

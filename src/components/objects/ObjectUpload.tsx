@@ -1,11 +1,11 @@
 import { useState, useRef } from "react";
 import { useMutation } from "convex/react";
 import { api } from "@/convex/_generated/api";
+import Button from "@/components/editors/Buttons";
+import Icon from "@/components/ui/Icon";
 
 export default function ObjectUpload() {
-  const generateUploadUrl = useMutation(
-    api.functions.object.generateUploadUrl,
-  );
+  const generateUploadUrl = useMutation(api.functions.object.generateUploadUrl);
   const saveObject = useMutation(api.functions.object.saveObject);
 
   const imageInput = useRef<HTMLInputElement>(null);
@@ -55,37 +55,49 @@ export default function ObjectUpload() {
   }
 
   return (
-    <div className="card bg-base-100 shadow-xl max-w-md mx-auto">
-      <div className="card-body">
-        <h2 className="card-title">Upload Object</h2>
-        <form onSubmit={(e) => void handleUpload(e)} className="space-y-4">
-          <div className="form-control w-full">
-            <label className="label">
-              <span className="label-text">Pick a file</span>
-            </label>
-            <input
-              type="file"
-              ref={imageInput}
-              accept="image/*,video/*"
-              className="file-input file-input-bordered w-full"
-              onChange={(e) => setSelectedFile(e.target.files?.[0] ?? null)}
-              disabled={isUploading}
-            />
-          </div>
-
-          {error && <div className="text-error text-sm">{error}</div>}
-
-          <div className="card-actions justify-end">
-            <button
-              type="submit"
-              className={`btn btn-primary ${isUploading ? "loading" : ""}`}
-              disabled={!selectedFile || isUploading}
-            >
-              {isUploading ? "Uploading..." : "Upload"}
-            </button>
-          </div>
-        </form>
+    <form onSubmit={(e) => void handleUpload(e)} className="space-y-4">
+      <div>
+        <label
+          htmlFor="object-file"
+          className="mb-1.5 block text-sm font-medium"
+        >
+          File
+        </label>
+        <input
+          id="object-file"
+          type="file"
+          ref={imageInput}
+          accept="image/*,video/*"
+          className="file-input w-full text-sm"
+          onChange={(e) => setSelectedFile(e.target.files?.[0] ?? null)}
+          disabled={isUploading}
+        />
+        <p className="mt-1.5 text-xs text-base-content/65">
+          Images and video from this device.
+        </p>
       </div>
-    </div>
+
+      {error && (
+        <div
+          role="alert"
+          className="rounded-xl border border-error/30 bg-error/10 px-3 py-2 text-sm text-error"
+        >
+          {error}
+        </div>
+      )}
+
+      <Button
+        type="submit"
+        className="btn btn-primary w-full gap-2"
+        disabled={!selectedFile || isUploading}
+      >
+        {isUploading ? (
+          <span className="loading loading-spinner loading-xs"></span>
+        ) : (
+          <Icon name="upload" size={16} />
+        )}
+        {isUploading ? "Uploading…" : "Upload"}
+      </Button>
+    </form>
   );
 }

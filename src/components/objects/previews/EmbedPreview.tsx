@@ -1,3 +1,5 @@
+import Icon from "@/components/ui/Icon";
+
 interface EmbedPreviewProps {
   url: string;
   type: string;
@@ -21,15 +23,18 @@ export function EmbedPreview({ url, type }: EmbedPreviewProps) {
     }
 
     if (!videoId) {
-      return <div className="p-4 text-error">Invalid YouTube Link</div>;
+      return (
+        <div className="flex h-full w-full items-center justify-center p-4 text-sm text-error">
+          This YouTube link could not be read.
+        </div>
+      );
     }
 
     return (
       <iframe
-        className="w-full h-full"
+        className="h-full w-full"
         src={`https://www.youtube.com/embed/${videoId}`}
         title="YouTube video player"
-        frameBorder="0"
         allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
         allowFullScreen
       />
@@ -38,28 +43,34 @@ export function EmbedPreview({ url, type }: EmbedPreviewProps) {
 
   if (type === "link/instagram") {
     return (
-      <div className="flex flex-col items-center justify-center w-full h-full bg-gradient-to-tr from-yellow-400 to-purple-600 text-white p-4 text-center">
-        <span className="text-2xl font-bold mb-2">Instagram</span>
+      <div className="flex h-full w-full flex-col items-center justify-center gap-3 bg-base-200 p-4 text-center">
+        <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-base-100 text-base-content/65">
+          <Icon name="link" size={20} />
+        </span>
+        <span className="text-sm font-medium">Instagram post</span>
         <a
           href={url}
           target="_blank"
           rel="noopener noreferrer"
-          className="btn btn-sm btn-white text-black"
+          className="btn btn-outline btn-sm gap-1.5"
         >
-          View Post ↗
+          Open on Instagram
+          <Icon name="arrowRight" size={14} />
         </a>
       </div>
     );
   }
 
   return (
-    <div className="flex flex-col items-center justify-center w-full h-full bg-base-200 p-4 text-center">
-      <span className="text-4xl mb-2">🔗</span>
+    <div className="flex h-full w-full flex-col items-center justify-center gap-3 bg-base-200 p-4 text-center">
+      <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-base-100 text-base-content/65">
+        <Icon name="link" size={20} />
+      </span>
       <a
         href={url}
         target="_blank"
         rel="noopener noreferrer"
-        className="link link-primary text-xs break-all"
+        className="link link-primary max-w-full break-all text-xs"
       >
         {url}
       </a>

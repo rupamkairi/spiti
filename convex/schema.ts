@@ -1,55 +1,67 @@
 import { defineSchema, defineTable } from "convex/server";
 import { v } from "convex/values";
-import { authTables } from "@convex-dev/auth/server";
+import {
+  accessGrantsValidator,
+  folderKindValidator,
+  visibilityValidator,
+} from "./lib/validators";
 
-// The schema is normally optional, but Convex Auth
-// requires indexes defined on `authTables`.
-// The schema provides more precise TypeScript types.
+// Convex Auth v2 keeps its own state in components; the app owns this table
+// and `convex/users.ts` creates the rows.
 export default defineSchema({
-  ...authTables,
-  numbers: defineTable({
-    value: v.number(),
-  }),
+  users: defineTable({
+    name: v.optional(v.string()),
+    image: v.optional(v.string()),
+    email: v.optional(v.string()),
+    emailVerificationTime: v.optional(v.number()),
+    phone: v.optional(v.string()),
+    phoneVerificationTime: v.optional(v.number()),
+    role: v.union(v.literal("owner"), v.literal("member")),
+  })
+    .index("email", ["email"])
+    .index("phone", ["phone"]),
   folders: defineTable({
     name: v.string(),
-    userId: v.id("users"),
+    ownerId: v.id("users"),
     parentId: v.union(v.id("folders"), v.null()),
+    kind: folderKindValidator,
+    visibility: visibilityValidator,
+    accessGrants: accessGrantsValidator,
+    slug: v.optional(v.string()),
     createdAt: v.string(),
     updatedAt: v.union(v.string(), v.null()),
-  }),
-  items: defineTable({
+  })
+    .index("by_parentId", ["parentId"])
+    .index("by_ownerId", ["ownerId"])
+    .index("by_slug", ["slug"]),
+  files: defineTable({
     name: v.string(),
-    userId: v.id("users"),
-    parentId: v.union(v.id("folders"), v.null()),
+    ownerId: v.id("users"),
+    parentId: v.id("folders"),
     contentId: v.id("content"),
+    visibility: visibilityValidator,
+    accessGrants: accessGrantsValidator,
     createdAt: v.string(),
     updatedAt: v.union(v.string(), v.null()),
-  }),
+  })
+    .index("by_parentId", ["parentId"])
+    .index("by_ownerId", ["ownerId"])
+    .index("by_contentId", ["contentId"]),
   content: defineTable({
     text: v.string(),
     content: v.string(),
     photos: v.array(v.string()),
     videos: v.array(v.string()),
-    mediaIds: v.optional(v.array(v.id("media"))),
+    objectIds: v.optional(v.array(v.id("objects"))),
     createdAt: v.string(),
     updatedAt: v.union(v.string(), v.null()),
   }),
-  media: defineTable({
+  objects: defineTable({
     storageId: v.optional(v.id("_storage")),
     url: v.optional(v.string()),
     type: v.string(),
     name: v.string(),
-    userId: v.id("users"),
+    ownerId: v.id("users"),
     createdAt: v.string(),
-  }).index("by_userId", ["userId"]),
-  item_media: defineTable({
-    itemId: v.id("items"),
-    mediaId: v.id("media"),
-    position: v.optional(v.number()),
-    caption: v.optional(v.string()),
-    createdAt: v.string(),
-  })
-    .index("by_itemId", ["itemId"])
-    .index("by_mediaId", ["mediaId"])
-    .index("by_itemId_and_mediaId", ["itemId", "mediaId"]),
+  }).index("by_ownerId", ["ownerId"]),
 });

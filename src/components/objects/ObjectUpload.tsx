@@ -2,9 +2,11 @@ import { useState, useRef } from "react";
 import { useMutation } from "convex/react";
 import { api } from "@/convex/_generated/api";
 
-export default function MediaUpload() {
-  const generateUploadUrl = useMutation(api.functions.media.generateUploadUrl);
-  const saveMedia = useMutation(api.functions.media.saveMedia);
+export default function ObjectUpload() {
+  const generateUploadUrl = useMutation(
+    api.functions.object.generateUploadUrl,
+  );
+  const saveObject = useMutation(api.functions.object.saveObject);
 
   const imageInput = useRef<HTMLInputElement>(null);
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
@@ -20,7 +22,7 @@ export default function MediaUpload() {
 
     try {
       // Step 1: Get a short-lived upload URL
-      const postUrl = await generateUploadUrl();
+      const postUrl = await generateUploadUrl({});
 
       // Step 2: POST the file to the URL
       const result = await fetch(postUrl, {
@@ -33,11 +35,11 @@ export default function MediaUpload() {
         throw new Error(`Upload failed: ${result.statusText}`);
       }
 
-      const { storageId } = await result.json();
+      const { storageId } = (await result.json()) as { storageId: string };
 
       // Step 3: Save the newly allocated storage id to the database
-      await saveMedia({
-        storageId,
+      await saveObject({
+        storageId: storageId as never,
         name: selectedFile.name,
         type: selectedFile.type,
       });
@@ -55,7 +57,7 @@ export default function MediaUpload() {
   return (
     <div className="card bg-base-100 shadow-xl max-w-md mx-auto">
       <div className="card-body">
-        <h2 className="card-title">Upload Media</h2>
+        <h2 className="card-title">Upload Object</h2>
         <form onSubmit={(e) => void handleUpload(e)} className="space-y-4">
           <div className="form-control w-full">
             <label className="label">

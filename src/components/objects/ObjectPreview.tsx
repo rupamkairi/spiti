@@ -5,12 +5,12 @@ import {
   ImagePreview,
   VideoPreview,
   AudioPreview,
-  DefaultFilePreview,
-} from "./previews/FilePreview";
+  DefaultObjectPreview,
+} from "./previews/ObjectPreviews";
 import { EmbedPreview } from "./previews/EmbedPreview";
 
-interface ItemMediaPreviewProps {
-  mediaId: Id<"media">;
+interface ObjectPreviewProps {
+  objectId: Id<"objects">;
   caption?: string;
   onCaptionChange?: (caption: string) => void;
   className?: string;
@@ -18,46 +18,46 @@ interface ItemMediaPreviewProps {
   showCaption?: boolean;
 }
 
-export function ItemMediaPreview({
-  mediaId,
+export function ObjectPreview({
+  objectId,
   caption,
   onCaptionChange,
   className = "",
   size = "medium",
   showCaption = true,
-}: ItemMediaPreviewProps) {
-  const media = useQuery(api.functions.media.getMediaById, { mediaId });
+}: ObjectPreviewProps) {
+  const object = useQuery(api.functions.object.getObject, { objectId });
 
-  if (!media) {
+  if (!object) {
     return (
       <div className={`skeleton ${getSizeClasses(size)} ${className}`}></div>
     );
   }
 
   const renderPreview = () => {
-    if (!media.url) {
-      return <DefaultFilePreview type={media.type} />;
+    if (!object.url) {
+      return <DefaultObjectPreview type={object.type} />;
     }
 
-    if (media.type.startsWith("image")) {
+    if (object.type.startsWith("image")) {
       return (
-        <ImagePreview url={media.url} name={media.name} type={media.type} />
+        <ImagePreview url={object.url} name={object.name} type={object.type} />
       );
     }
-    if (media.type.startsWith("video")) {
+    if (object.type.startsWith("video")) {
       return (
-        <VideoPreview url={media.url} name={media.name} type={media.type} />
+        <VideoPreview url={object.url} name={object.name} type={object.type} />
       );
     }
-    if (media.type.startsWith("audio")) {
+    if (object.type.startsWith("audio")) {
       return (
-        <AudioPreview url={media.url} name={media.name} type={media.type} />
+        <AudioPreview url={object.url} name={object.name} type={object.type} />
       );
     }
-    if (media.type.startsWith("link/")) {
-      return <EmbedPreview url={media.url} type={media.type} />;
+    if (object.type.startsWith("link/")) {
+      return <EmbedPreview url={object.url} type={object.type} />;
     }
-    return <DefaultFilePreview type={media.type} />;
+    return <DefaultObjectPreview type={object.type} />;
   };
 
   const sizeClasses = getSizeClasses(size);
@@ -86,7 +86,7 @@ export function ItemMediaPreview({
   );
 }
 
-function getSizeClasses(size: ItemMediaPreviewProps["size"]): string {
+function getSizeClasses(size: ObjectPreviewProps["size"]): string {
   switch (size) {
     case "small":
       return "w-24 h-24";

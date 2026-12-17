@@ -1,10 +1,10 @@
-interface FilePreviewProps {
+interface ObjectPreviewProps {
   url: string;
   name: string;
   type: string;
 }
 
-export function ImagePreview({ url, name }: FilePreviewProps) {
+export function ImagePreview({ url, name }: ObjectPreviewProps) {
   return (
     <img
       src={url}
@@ -15,7 +15,7 @@ export function ImagePreview({ url, name }: FilePreviewProps) {
   );
 }
 
-export function VideoPreview({ url }: FilePreviewProps) {
+export function VideoPreview({ url }: ObjectPreviewProps) {
   return (
     <video controls className="w-full h-full object-cover">
       <source src={url} type="video/mp4" />
@@ -24,7 +24,7 @@ export function VideoPreview({ url }: FilePreviewProps) {
   );
 }
 
-export function AudioPreview({ url }: FilePreviewProps) {
+export function AudioPreview({ url }: ObjectPreviewProps) {
   return (
     <div className="flex items-center justify-center w-full h-full bg-base-200 p-4">
       <audio controls className="w-full">
@@ -35,12 +35,12 @@ export function AudioPreview({ url }: FilePreviewProps) {
   );
 }
 
-export function DefaultFilePreview({ type }: { type: string }) {
+export function DefaultObjectPreview({ type }: { type: string }) {
   return (
     <div className="flex flex-col items-center justify-center w-full h-full text-base-content/50">
       <span className="text-4xl mb-2">📄</span>
       <span className="text-xs uppercase font-bold">
-        {type.split("/")[1] || "FILE"}
+        {type.split("/")[1] || "OBJECT"}
       </span>
     </div>
   );

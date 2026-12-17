@@ -1,5 +1,6 @@
 import * as React from "react";
 import {
+  Link,
   Outlet,
   createRootRoute,
   useLocation,
@@ -47,10 +48,20 @@ function RootComponent() {
       {!isAuthPage && (
         <div className="navbar py-0 bg-base-100 border-b">
           <div className="container mx-auto flex p-4 justify-between">
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-4">
               <span className="font-semibold text-xl">
                 <Welcome />
               </span>
+              {isAuthenticated && (
+                <div className="flex items-center gap-3 text-sm">
+                  <Link to="/rooms" className="link link-hover">
+                    Rooms
+                  </Link>
+                  <Link to="/objects" className="link link-hover">
+                    Objects
+                  </Link>
+                </div>
+              )}
             </div>
             <div className="flex items-center">
               <SignOutButton />
@@ -69,7 +80,14 @@ function Welcome() {
   const user = useQuery(api.functions.user.currentUser);
 
   if (!user) return "Spiti";
-  return <h1>Welcome {user?.name} to Spiti!</h1>;
+  return (
+    <span className="inline-flex items-center gap-2">
+      <h1>Welcome {user?.name ?? user?.username} to Spiti!</h1>
+      <span className="badge badge-sm badge-outline">
+        {user.role === "owner" ? "Owner" : "Member"}
+      </span>
+    </span>
+  );
 }
 
 function SignOutButton() {

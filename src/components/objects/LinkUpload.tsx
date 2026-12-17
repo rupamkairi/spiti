@@ -1,9 +1,9 @@
 import { useState } from "react";
 import { useMutation } from "convex/react";
-import { api } from "../../../convex/_generated/api";
+import { api } from "@/convex/_generated/api";
 
 export default function LinkUpload() {
-  const saveMedia = useMutation(api.functions.media.saveMedia);
+  const saveObject = useMutation(api.functions.object.saveObject);
   const [url, setUrl] = useState("");
   const [name, setName] = useState("");
   const [type, setType] = useState("link/youtube");
@@ -15,14 +15,13 @@ export default function LinkUpload() {
 
     setIsSubmitting(true);
     try {
-      await saveMedia({
+      await saveObject({
         url,
         name,
         type,
       });
       setUrl("");
       setName("");
-      // Keep type as selected or reset? Keep for convenience.
     } catch (error) {
       console.error("Failed to save link:", error);
       alert("Failed to save link. Please try again.");

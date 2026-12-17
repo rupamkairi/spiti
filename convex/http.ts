@@ -1,8 +1,7 @@
 import { httpRouter } from "convex/server";
-import { auth } from "./auth";
 
+// Convex Auth v2 mounts its routes on the components themselves, so the app
+// only needs the (empty) router.
 const http = httpRouter();
-
-auth.addHttpRoutes(http);
 
 export default http;

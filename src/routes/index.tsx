@@ -9,7 +9,7 @@ function RouteComponent() {
   const navigate = useNavigate();
 
   useEffect(() => {
-    void navigate({ to: "/folders", replace: true });
+    void navigate({ to: "/rooms", replace: true });
   }, [navigate]);
 
   return null;

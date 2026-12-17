@@ -10,31 +10,16 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
-import { Route as MediaGalleryIndexRouteImport } from './routes/media-gallery/index'
-import { Route as ItemsIndexRouteImport } from './routes/items/index'
-import { Route as FoldersIndexRouteImport } from './routes/folders/index'
 import { Route as AuthIndexRouteImport } from './routes/auth/index'
-import { Route as ItemsItemIdRouteImport } from './routes/items/$itemId'
+import { Route as FilesFileIdRouteImport } from './routes/files/$fileId'
 import { Route as FoldersFolderIdRouteImport } from './routes/folders/$folderId'
+import { Route as ObjectsIndexRouteImport } from './routes/objects/index'
+import { Route as RoomsIndexRouteImport } from './routes/rooms/index'
+import { Route as RoomsRoomIdRouteImport } from './routes/rooms/$roomId'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const MediaGalleryIndexRoute = MediaGalleryIndexRouteImport.update({
-  id: '/media-gallery/',
-  path: '/media-gallery/',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const ItemsIndexRoute = ItemsIndexRouteImport.update({
-  id: '/items/',
-  path: '/items/',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const FoldersIndexRoute = FoldersIndexRouteImport.update({
-  id: '/folders/',
-  path: '/folders/',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AuthIndexRoute = AuthIndexRouteImport.update({
@@ -42,9 +27,9 @@ const AuthIndexRoute = AuthIndexRouteImport.update({
   path: '/auth/',
   getParentRoute: () => rootRouteImport,
 } as any)
-const ItemsItemIdRoute = ItemsItemIdRouteImport.update({
-  id: '/items/$itemId',
-  path: '/items/$itemId',
+const FilesFileIdRoute = FilesFileIdRouteImport.update({
+  id: '/files/$fileId',
+  path: '/files/$fileId',
   getParentRoute: () => rootRouteImport,
 } as any)
 const FoldersFolderIdRoute = FoldersFolderIdRouteImport.update({
@@ -52,73 +37,88 @@ const FoldersFolderIdRoute = FoldersFolderIdRouteImport.update({
   path: '/folders/$folderId',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ObjectsIndexRoute = ObjectsIndexRouteImport.update({
+  id: '/objects/',
+  path: '/objects/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const RoomsIndexRoute = RoomsIndexRouteImport.update({
+  id: '/rooms/',
+  path: '/rooms/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const RoomsRoomIdRoute = RoomsRoomIdRouteImport.update({
+  id: '/rooms/$roomId',
+  path: '/rooms/$roomId',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/files/$fileId': typeof FilesFileIdRoute
   '/folders/$folderId': typeof FoldersFolderIdRoute
-  '/items/$itemId': typeof ItemsItemIdRoute
-  '/auth': typeof AuthIndexRoute
-  '/folders': typeof FoldersIndexRoute
-  '/items': typeof ItemsIndexRoute
-  '/media-gallery': typeof MediaGalleryIndexRoute
+  '/rooms/$roomId': typeof RoomsRoomIdRoute
+  '/auth/': typeof AuthIndexRoute
+  '/objects/': typeof ObjectsIndexRoute
+  '/rooms/': typeof RoomsIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/files/$fileId': typeof FilesFileIdRoute
   '/folders/$folderId': typeof FoldersFolderIdRoute
-  '/items/$itemId': typeof ItemsItemIdRoute
+  '/rooms/$roomId': typeof RoomsRoomIdRoute
   '/auth': typeof AuthIndexRoute
-  '/folders': typeof FoldersIndexRoute
-  '/items': typeof ItemsIndexRoute
-  '/media-gallery': typeof MediaGalleryIndexRoute
+  '/objects': typeof ObjectsIndexRoute
+  '/rooms': typeof RoomsIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/files/$fileId': typeof FilesFileIdRoute
   '/folders/$folderId': typeof FoldersFolderIdRoute
-  '/items/$itemId': typeof ItemsItemIdRoute
+  '/rooms/$roomId': typeof RoomsRoomIdRoute
   '/auth/': typeof AuthIndexRoute
-  '/folders/': typeof FoldersIndexRoute
-  '/items/': typeof ItemsIndexRoute
-  '/media-gallery/': typeof MediaGalleryIndexRoute
+  '/objects/': typeof ObjectsIndexRoute
+  '/rooms/': typeof RoomsIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/files/$fileId'
     | '/folders/$folderId'
-    | '/items/$itemId'
-    | '/auth'
-    | '/folders'
-    | '/items'
-    | '/media-gallery'
+    | '/rooms/$roomId'
+    | '/auth/'
+    | '/objects/'
+    | '/rooms/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
+    | '/files/$fileId'
     | '/folders/$folderId'
-    | '/items/$itemId'
+    | '/rooms/$roomId'
     | '/auth'
-    | '/folders'
-    | '/items'
-    | '/media-gallery'
+    | '/objects'
+    | '/rooms'
   id:
     | '__root__'
     | '/'
+    | '/files/$fileId'
     | '/folders/$folderId'
-    | '/items/$itemId'
+    | '/rooms/$roomId'
     | '/auth/'
-    | '/folders/'
-    | '/items/'
-    | '/media-gallery/'
+    | '/objects/'
+    | '/rooms/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  FilesFileIdRoute: typeof FilesFileIdRoute
   FoldersFolderIdRoute: typeof FoldersFolderIdRoute
-  ItemsItemIdRoute: typeof ItemsItemIdRoute
+  RoomsRoomIdRoute: typeof RoomsRoomIdRoute
   AuthIndexRoute: typeof AuthIndexRoute
-  FoldersIndexRoute: typeof FoldersIndexRoute
-  ItemsIndexRoute: typeof ItemsIndexRoute
-  MediaGalleryIndexRoute: typeof MediaGalleryIndexRoute
+  ObjectsIndexRoute: typeof ObjectsIndexRoute
+  RoomsIndexRoute: typeof RoomsIndexRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -130,39 +130,18 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/media-gallery/': {
-      id: '/media-gallery/'
-      path: '/media-gallery'
-      fullPath: '/media-gallery'
-      preLoaderRoute: typeof MediaGalleryIndexRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/items/': {
-      id: '/items/'
-      path: '/items'
-      fullPath: '/items'
-      preLoaderRoute: typeof ItemsIndexRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/folders/': {
-      id: '/folders/'
-      path: '/folders'
-      fullPath: '/folders'
-      preLoaderRoute: typeof FoldersIndexRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/auth/': {
       id: '/auth/'
       path: '/auth'
-      fullPath: '/auth'
+      fullPath: '/auth/'
       preLoaderRoute: typeof AuthIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/items/$itemId': {
-      id: '/items/$itemId'
-      path: '/items/$itemId'
-      fullPath: '/items/$itemId'
-      preLoaderRoute: typeof ItemsItemIdRouteImport
+    '/files/$fileId': {
+      id: '/files/$fileId'
+      path: '/files/$fileId'
+      fullPath: '/files/$fileId'
+      preLoaderRoute: typeof FilesFileIdRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/folders/$folderId': {
@@ -172,17 +151,38 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof FoldersFolderIdRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/objects/': {
+      id: '/objects/'
+      path: '/objects'
+      fullPath: '/objects/'
+      preLoaderRoute: typeof ObjectsIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/rooms/': {
+      id: '/rooms/'
+      path: '/rooms'
+      fullPath: '/rooms/'
+      preLoaderRoute: typeof RoomsIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/rooms/$roomId': {
+      id: '/rooms/$roomId'
+      path: '/rooms/$roomId'
+      fullPath: '/rooms/$roomId'
+      preLoaderRoute: typeof RoomsRoomIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  FilesFileIdRoute: FilesFileIdRoute,
   FoldersFolderIdRoute: FoldersFolderIdRoute,
-  ItemsItemIdRoute: ItemsItemIdRoute,
+  RoomsRoomIdRoute: RoomsRoomIdRoute,
   AuthIndexRoute: AuthIndexRoute,
-  FoldersIndexRoute: FoldersIndexRoute,
-  ItemsIndexRoute: ItemsIndexRoute,
-  MediaGalleryIndexRoute: MediaGalleryIndexRoute,
+  ObjectsIndexRoute: ObjectsIndexRoute,
+  RoomsIndexRoute: RoomsIndexRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

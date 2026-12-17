@@ -1,31 +1,31 @@
 import { Node, mergeAttributes } from "@tiptap/core";
 import { ReactNodeViewRenderer } from "@tiptap/react";
-import { MediaNodeView } from "../MediaNodeView";
+import { ObjectNodeView } from "../ObjectNodeView";
 
-export interface MediaOptions {
+export interface ObjectOptions {
   inline: boolean;
   HTMLAttributes: Record<string, any>;
-  onMediaUpload?: (file: File) => Promise<string>;
-  onMediaSelect?: () => Promise<string>;
+  onObjectUpload?: (file: File) => Promise<string>;
+  onObjectSelect?: () => Promise<string>;
 }
 
-export interface MediaAttributes {
-  mediaId: string;
+export interface ObjectAttributes {
+  objectId: string;
   type: string;
   caption?: string;
 }
 
 declare module "@tiptap/core" {
   interface Commands<ReturnType> {
-    media: {
-      setMedia: (attributes: MediaAttributes) => ReturnType;
-      unsetMedia: () => ReturnType;
+    object: {
+      setObject: (attributes: ObjectAttributes) => ReturnType;
+      unsetObject: () => ReturnType;
     };
   }
 }
 
-export const MediaNode = Node.create<MediaOptions>({
-  name: "media",
+export const ObjectNode = Node.create<ObjectOptions>({
+  name: "object",
   group: "block",
   content: "inline*",
   atom: true,
@@ -36,46 +36,46 @@ export const MediaNode = Node.create<MediaOptions>({
     return {
       inline: false,
       HTMLAttributes: {},
-      onMediaUpload: undefined,
-      onMediaSelect: undefined,
+      onObjectUpload: undefined,
+      onObjectSelect: undefined,
     };
   },
 
   addAttributes() {
     return {
-      mediaId: {
+      objectId: {
         default: null,
-        parseHTML: (element) => element.getAttribute("data-media-id"),
+        parseHTML: (element) => element.getAttribute("data-object-id"),
         renderHTML: (attributes) => {
-          if (!attributes.mediaId) {
+          if (!attributes.objectId) {
             return {};
           }
           return {
-            "data-media-id": attributes.mediaId,
+            "data-object-id": attributes.objectId,
           };
         },
       },
       type: {
         default: null,
-        parseHTML: (element) => element.getAttribute("data-media-type"),
+        parseHTML: (element) => element.getAttribute("data-object-type"),
         renderHTML: (attributes) => {
           if (!attributes.type) {
             return {};
           }
           return {
-            "data-media-type": attributes.type,
+            "data-object-type": attributes.type,
           };
         },
       },
       caption: {
         default: null,
-        parseHTML: (element) => element.getAttribute("data-media-caption"),
+        parseHTML: (element) => element.getAttribute("data-object-caption"),
         renderHTML: (attributes) => {
           if (!attributes.caption) {
             return {};
           }
           return {
-            "data-media-caption": attributes.caption,
+            "data-object-caption": attributes.caption,
           };
         },
       },
@@ -85,7 +85,7 @@ export const MediaNode = Node.create<MediaOptions>({
   parseHTML() {
     return [
       {
-        tag: "div[data-media-id]",
+        tag: "div[data-object-id]",
       },
     ];
   },
@@ -94,27 +94,27 @@ export const MediaNode = Node.create<MediaOptions>({
     return [
       "div",
       mergeAttributes(this.options.HTMLAttributes, HTMLAttributes, {
-        class: "media-node",
+        class: "object-node",
       }),
       0,
     ];
   },
 
   addNodeView() {
-    return ReactNodeViewRenderer(MediaNodeView);
+    return ReactNodeViewRenderer(ObjectNodeView);
   },
 
   addCommands() {
     return {
-      setMedia:
-        (attributes: MediaAttributes) =>
+      setObject:
+        (attributes: ObjectAttributes) =>
         ({ commands }) => {
           return commands.insertContent({
             type: this.name,
             attrs: attributes,
           });
         },
-      unsetMedia:
+      unsetObject:
         () =>
         ({ commands }) => {
           return commands.deleteSelection();

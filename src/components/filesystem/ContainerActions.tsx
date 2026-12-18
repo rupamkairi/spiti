@@ -2,13 +2,16 @@ import type { Doc, Id } from "@/convex/_generated/dataModel";
 import ActionMenu from "@/components/ui/ActionMenu";
 import Icon from "@/components/ui/Icon";
 import Button from "@/components/editors/Buttons";
-import ContainerThemePicker from "@/components/theme/ContainerThemePicker";
+import ContainerThemePicker, {
+  type InheritedTheme,
+} from "@/components/theme/ContainerThemePicker";
 
 type ContainerActionsProps = {
   folderId: Id<"folders">;
   theme: string | undefined;
   themeCustom: Doc<"folders">["themeCustom"];
   backgroundUrl: string | null | undefined;
+  inheritedTheme: InheritedTheme | null;
   kind: "room" | "folder";
   access: "owner" | "edit" | "view";
   canDelete: boolean;
@@ -27,6 +30,7 @@ export default function ContainerActions({
   theme,
   themeCustom,
   backgroundUrl,
+  inheritedTheme,
   kind,
   access,
   canDelete,
@@ -44,11 +48,11 @@ export default function ContainerActions({
     <div className="flex flex-wrap items-center gap-2">
       {canCreate && (
         <ContainerThemePicker
-          folderId={folderId}
+          target={{ kind, id: folderId }}
           theme={theme}
           themeCustom={themeCustom}
           backgroundUrl={backgroundUrl}
-          kind={kind}
+          inheritedTheme={inheritedTheme}
         />
       )}
 
@@ -92,7 +96,7 @@ export default function ContainerActions({
             },
             {
               label: "File",
-              description: "A page for writing, with room for objects",
+              description: "Write a page, or add a board or album",
               icon: "file",
               onSelect: () => onNew("file"),
             },

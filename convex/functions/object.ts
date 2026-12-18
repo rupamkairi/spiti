@@ -3,6 +3,7 @@ import { v } from "convex/values";
 import { mutation, query, type QueryCtx } from "../_generated/server";
 import type { Doc, Id } from "../_generated/dataModel";
 import { getFileAccess } from "../lib/access";
+import { linkMetadataValidator } from "../lib/validators";
 
 async function canAccessObject(
   ctx: QueryCtx,
@@ -29,6 +30,17 @@ async function canAccessObject(
       return true;
     }
   }
+
+  const boardItems = await ctx.db
+    .query("boardItems")
+    .withIndex("by_objectId", (q) => q.eq("objectId", object._id))
+    .collect();
+  for (const item of boardItems) {
+    const file = await ctx.db.get("files", item.fileId);
+    if (file && (await getFileAccess(ctx, userId, file)) !== "none") {
+      return true;
+    }
+  }
   return false;
 }
 
@@ -49,6 +61,7 @@ export const saveObject = mutation({
     url: v.optional(v.string()),
     name: v.string(),
     type: v.string(),
+    metadata: v.optional(linkMetadataValidator),
   },
   handler: async (ctx, args) => {
     const userId = await getAuthUserId(ctx);
@@ -70,6 +83,7 @@ export const saveObject = mutation({
       url: args.url,
       name,
       type: args.type,
+      metadata: args.metadata,
       ownerId: userId,
       createdAt: new Date().toISOString(),
     });
@@ -155,6 +169,14 @@ export const deleteObject = mutation({
         objectIds: objectIds.filter((id) => id !== args.objectId),
         updatedAt: now,
       });
+    }
+
+    const boardItems = await ctx.db
+      .query("boardItems")
+      .withIndex("by_objectId", (q) => q.eq("objectId", args.objectId))
+      .collect();
+    for (const item of boardItems) {
+      await ctx.db.delete("boardItems", item._id);
     }
 
     await ctx.db.delete("objects", args.objectId);

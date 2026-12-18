@@ -569,8 +569,17 @@
     border-radius: 0.75rem;
   }
 
-  .rte-content .object-node-wrapper {
+  .rte-content .object-node-wrapper,
+  .rte-content .note-node-wrapper {
     margin: 1.25rem 0;
+  }
+
+  .rte-content .tiptap .object-inline-wrapper {
+    vertical-align: middle;
+  }
+
+  .rte-content .tiptap .ProseMirror-selectednode {
+    outline: none;
   }
 
   .rte-content .tiptap p.is-editor-empty:first-child::before {

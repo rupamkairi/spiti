@@ -105,13 +105,14 @@ Convex + React (Vite) app.
     Hall; later = member).
   - `folders`: `name`, `ownerId`, `parentId` (`Id<"folders"> | null`), `kind:
     "room" | "folder"`, `visibility`, `accessGrants`, optional `theme`
-    (`clay | cobalt | plum | teal | amber | rose | custom`; absent = house
-    theme), optional `themeCustom` (`{ base, accent, backgroundStorageId? }`
-    for custom themes; background lives in Convex Storage, 5 MB max, JPEG/
-    PNG/WebP/AVIF), optional `slug`, `createdAt`, `updatedAt`; indexes
-    `by_parentId`, `by_ownerId`, `by_slug`.
+    (`house | clay | cobalt | plum | teal | amber | rose | custom`; absent =
+    inherit from parent, resolved up the tree), optional `themeCustom`
+    (`{ base, accent, backgroundStorageId? }` for custom themes; background
+    lives in Convex Storage, 5 MB max, JPEG/PNG/WebP/AVIF), optional `slug`,
+    `createdAt`, `updatedAt`; indexes `by_parentId`, `by_ownerId`, `by_slug`.
   - `files`: `name`, `ownerId`, `parentId` (`Id<"folders">`), `contentId`,
-    `visibility`, `accessGrants`, timestamps; indexes `by_parentId`,
+    `visibility`, `accessGrants`, optional `theme` / `themeCustom` (same
+    inheritance as folders), timestamps; indexes `by_parentId`,
     `by_ownerId`, `by_contentId`.
   - `content`: `text`, `content`, `photos`, `videos`, optional `objectIds`,
     timestamps.
@@ -122,6 +123,11 @@ Convex + React (Vite) app.
 - **Access logic**: `convex/lib/access.ts` — `getFolderAccess`,
   `getFileAccess`, `defaultChildVisibility`, grant normalization/validation;
   always enforce server-side in queries and mutations.
+- **Theme logic**: `convex/lib/theme.ts` — `resolveFolderTheme` and
+  `resolveFileTheme` walk ancestors to find the nearest explicit theme
+  (`undefined` = inherit, `"house"` = stop), `themePayload` returns
+  `effectiveTheme` + `inheritedTheme` from `getFolder` / `getFile`,
+  `normalizeCustomTheme` validates colors and the uploaded background blob.
 - **Convex function modules** (`convex/functions/`):
   - `folder.ts`: `getHallRoom`, `listRooms`, `listFolders`, `listChildren`,
     `getFolder`, `getFolderPath`, `createRoom`, `createFolder`, `setFolderAccess`,
@@ -130,7 +136,7 @@ Convex + React (Vite) app.
     `deleteFolder`.
   - `file.ts`: `listFiles`, `getFile`, `getFileObjects`, `createFile`,
     `editFile`, `attachObjectToFile`, `detachObjectFromFile`, `setFileAccess`,
-    `deleteFile`.
+    `generateThemeUploadUrl`, `setFileTheme`, `deleteFile`.
   - `object.ts`: `generateUploadUrl`, `saveObject`, `listObjects`, `getObject`,
     `deleteObject` (only owner; removes references from content).
   - `user.ts`: `currentUser`, `listMembers`, `updateProfile`, `addMember`,

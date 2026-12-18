@@ -35,27 +35,36 @@ Tokens: `--radius-box: 1rem`, `--radius-field: 0.625rem`,
 
 ### Container themes
 
-Rooms and folders can carry their own overall style. `folders.theme` stores a
-container theme id; while that room or folder is open, the app shell renders
+Rooms, folders and files can carry their own overall style. `theme` stores a
+container theme id; while that page is open, the app shell renders
 `data-container-theme` and `src/index.css` replaces the full palette — base
 surfaces, ink, primary, secondary, accent and neutral — with light variants
 under Daylight and dark variants under Dusk, so the current light/dark mode is
-kept. The header, background and every panel on the page take on the folder's
-palette; leaving the folder restores the house theme.
+kept. The header, background and every panel on the page take on that palette;
+leaving the page restores the house theme.
 
-Presets: House (follow the global theme), Clay, Cobalt, Plum, Teal, Amber,
-Rose. Each preset also carries a quiet inline background pattern drawn with
+Themes cascade down the tree: a node with no `theme` of its own follows the
+nearest ancestor that has one, so newly created rooms, folders and files
+inherit their parent's theme automatically. Setting an explicit `"house"`
+stops inheritance and uses the plain house palette; setting any preset or
+custom theme overrides the parent. `convex/lib/theme.ts` resolves the effective
+theme server-side (`resolveFolderTheme`, `resolveFileTheme`) and returns both
+`effectiveTheme` and `inheritedTheme` from `getFolder` / `getFile`.
+
+Presets: House (plain house palette), Clay, Cobalt, Plum, Teal, Amber, Rose.
+Each preset also carries a quiet inline background pattern drawn with
 `color-mix` from the palette's ink (craft-paper specks, blueprint grid,
 crosshatch, ripples, sunrays, loose petals), painted on the app shell.
 
-The picker (`ContainerThemePicker`) is used by room and folder pages and lives
-in a popover beside the page's other controls; the popover portals into
-`#app-shell` so its own chrome follows the active folder's palette rather than
+The picker (`ContainerThemePicker`) is used by room, folder and file pages and
+lives in a popover beside the page's other controls; the popover portals into
+`#app-shell` so its own chrome follows the active page's palette rather than
 the house theme. It has two tabs:
 
 - **Preset** — a 2-up grid of mini page previews (surface, pattern, ink lines,
-  accent button, palette chips) that apply immediately on click. An active
-  custom theme also appears as a card here.
+  accent button, palette chips) that apply immediately on click. When the node
+  inherits from an ancestor, an **Inherit** card previews that ancestor's theme;
+  an active custom theme also appears as a card here.
 - **Custom** — live preview plus two color inputs (background and accent) and
   an uploaded background image (JPEG/PNG/WebP/AVIF, up to 5 MB). The palette is
   derived in `src/lib/containerTheme.ts` from the two hex colors for the
@@ -64,9 +73,9 @@ the house theme. It has two tabs:
   behind the page under a scrim of the base color so text stays legible;
   removing it falls back to the plain custom background.
 
-Custom theme data is `folders.themeCustom` with the image in Convex Storage;
-`setFolderTheme` deletes replaced/removed blobs and folder deletion cleans up
-its blob.
+Custom theme data is `themeCustom` with the image in Convex Storage;
+`setFolderTheme` / `setFileTheme` delete replaced/removed blobs and folder/file
+deletion cleans up its blob.
 
 ## Shell
 
@@ -76,7 +85,7 @@ its blob.
 - Mobile: the same masthead with a Menu button that opens an inline panel of
   full-width links plus member info and Sign out — no horizontal scrolling tabs
   or sidebar.
-- Main column: centered max-width 4xl with generous padding and whitespace.
+- Main column: centered max-width 6xl with generous padding and whitespace.
   Auth is a centered card with the brand mark.
 
 ## Surfaces & components

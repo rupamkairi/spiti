@@ -22,8 +22,25 @@ export const folderKindValidator = v.union(
   v.literal("folder"),
 );
 
+// Files are the shared "items" of the house: rich-text documents, boards and
+// albums all live in the `files` table. Existing rows without `kind` are files.
+export const fileKindValidator = v.union(
+  v.literal("file"),
+  v.literal("board"),
+  v.literal("album"),
+);
+
+export const linkMetadataValidator = v.object({
+  title: v.optional(v.string()),
+  description: v.optional(v.string()),
+  imageUrl: v.optional(v.string()),
+  siteName: v.optional(v.string()),
+});
+
 // Keep in sync with `CONTAINER_THEMES` in `src/lib/containerTheme.ts`.
+// Undefined means "follow the parent"; `"house"` stops inheritance.
 export const containerThemeValidator = v.union(
+  v.literal("house"),
   v.literal("clay"),
   v.literal("cobalt"),
   v.literal("plum"),

@@ -3,16 +3,13 @@ import { ReactNodeViewRenderer } from "@tiptap/react";
 import { ObjectNodeView } from "../ObjectNodeView";
 
 export interface ObjectOptions {
-  inline: boolean;
-  HTMLAttributes: Record<string, any>;
-  onObjectUpload?: (file: File) => Promise<string>;
-  onObjectSelect?: () => Promise<string>;
+  HTMLAttributes: Record<string, unknown>;
 }
 
 export interface ObjectAttributes {
   objectId: string;
   type: string;
-  caption?: string;
+  caption?: string | null;
 }
 
 declare module "@tiptap/core" {
@@ -27,17 +24,13 @@ declare module "@tiptap/core" {
 export const ObjectNode = Node.create<ObjectOptions>({
   name: "object",
   group: "block",
-  content: "inline*",
   atom: true,
   draggable: true,
   selectable: true,
 
   addOptions() {
     return {
-      inline: false,
       HTMLAttributes: {},
-      onObjectUpload: undefined,
-      onObjectSelect: undefined,
     };
   },
 
@@ -96,7 +89,6 @@ export const ObjectNode = Node.create<ObjectOptions>({
       mergeAttributes(this.options.HTMLAttributes, HTMLAttributes, {
         class: "object-node",
       }),
-      0,
     ];
   },
 
@@ -120,9 +112,5 @@ export const ObjectNode = Node.create<ObjectOptions>({
           return commands.deleteSelection();
         },
     };
-  },
-
-  addProseMirrorPlugins() {
-    return [];
   },
 });

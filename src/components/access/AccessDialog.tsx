@@ -246,9 +246,13 @@ export default function AccessDialog(props: AccessDialogProps) {
           </Button>
         </div>
       </div>
-      <form method="dialog" className="modal-backdrop">
-        <Button onClick={props.onClose}>close</Button>
-      </form>
+      <div
+        className="modal-backdrop"
+        aria-hidden="true"
+        onClick={() => {
+          if (!isSaving) props.onClose();
+        }}
+      />
     </dialog>
   );
 }

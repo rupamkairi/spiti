@@ -16,15 +16,12 @@ import {
   folderKindValidator,
   visibilityValidator,
 } from "../lib/validators";
-
-const HEX_COLOR = /^#[0-9a-f]{6}$/i;
-const MAX_THEME_BACKGROUND_BYTES = 5 * 1024 * 1024;
-const ALLOWED_BACKGROUND_TYPES = new Set([
-  "image/jpeg",
-  "image/png",
-  "image/webp",
-  "image/avif",
-]);
+import {
+  deleteThemeBackground,
+  normalizeCustomTheme,
+  resolveFolderTheme,
+  themePayload,
+} from "../lib/theme";
 
 export const getHallRoom = query({
   args: {},
@@ -188,8 +185,14 @@ export const getFolder = query({
     const themeBackgroundUrl = backgroundStorageId
       ? await ctx.storage.getUrl(backgroundStorageId)
       : null;
+    const resolvedTheme = await resolveFolderTheme(ctx, folder);
 
-    return { folder, access, themeBackgroundUrl };
+    return {
+      folder,
+      access,
+      themeBackgroundUrl,
+      ...themePayload(folder, resolvedTheme),
+    };
   },
 });
 
@@ -413,40 +416,7 @@ export const setFolderTheme = mutation({
       if (!args.customTheme) {
         throw new Error("Custom theme colors are required");
       }
-      const base = args.customTheme.base.trim().toLowerCase();
-      const accent = args.customTheme.accent.trim().toLowerCase();
-      if (!HEX_COLOR.test(base) || !HEX_COLOR.test(accent)) {
-        throw new Error("Colors must be 6-digit hex values");
-      }
-
-      const backgroundStorageId =
-        args.customTheme.backgroundStorageId;
-      if (backgroundStorageId) {
-        const metadata = await ctx.db.system.get(
-          "_storage",
-          backgroundStorageId,
-        );
-        if (!metadata) {
-          throw new Error("Background image was not found");
-        }
-        if (
-          !metadata.contentType ||
-          !ALLOWED_BACKGROUND_TYPES.has(metadata.contentType)
-        ) {
-          throw new Error(
-            "Background must be a JPEG, PNG, WebP or AVIF image",
-          );
-        }
-        if (metadata.size > MAX_THEME_BACKGROUND_BYTES) {
-          throw new Error("Background image must be 5 MB or smaller");
-        }
-      }
-
-      nextCustom = {
-        base,
-        accent,
-        ...(backgroundStorageId ? { backgroundStorageId } : {}),
-      };
+      nextCustom = await normalizeCustomTheme(ctx, args.customTheme);
     } else if (args.customTheme) {
       throw new Error("Custom theme details require the custom theme");
     }
@@ -461,11 +431,7 @@ export const setFolderTheme = mutation({
     });
 
     if (previousBackgroundId && previousBackgroundId !== nextBackgroundId) {
-      try {
-        await ctx.storage.delete(previousBackgroundId);
-      } catch {
-        // The previous blob may already be gone; the folder is saved anyway.
-      }
+      await deleteThemeBackground(ctx, previousBackgroundId);
     }
   },
 });
@@ -511,12 +477,6 @@ export const deleteFolder = mutation({
 
     const backgroundId = folder.themeCustom?.backgroundStorageId;
     await ctx.db.delete("folders", args.folderId);
-    if (backgroundId) {
-      try {
-        await ctx.storage.delete(backgroundId);
-      } catch {
-        // Cleanup is best-effort; the folder itself is already removed.
-      }
-    }
+    await deleteThemeBackground(ctx, backgroundId);
   },
 });

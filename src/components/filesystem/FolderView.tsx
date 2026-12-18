@@ -30,9 +30,9 @@ export default function FolderView({ containerId }: FolderViewProps) {
     folderData === undefined
       ? null
       : resolveContainerTheme(
-          folderData.folder.theme,
-          folderData.folder.themeCustom,
-          folderData.themeBackgroundUrl,
+          folderData.effectiveTheme.theme,
+          folderData.effectiveTheme.themeCustom,
+          folderData.effectiveTheme.backgroundUrl,
         ),
   );
   const children = useQuery(api.functions.folder.listChildren, {
@@ -72,7 +72,12 @@ export default function FolderView({ containerId }: FolderViewProps) {
   }
 
   const { folder, access } = folderData;
-  const hasTheme = folder.theme !== undefined;
+  const hasTheme =
+    resolveContainerTheme(
+      folderData.effectiveTheme.theme,
+      folderData.effectiveTheme.themeCustom,
+      folderData.effectiveTheme.backgroundUrl,
+    ) !== undefined;
   const entries = buildChildEntries(children);
   const isEmpty = entries.length === 0;
   const canCreate = access === "owner" || access === "edit";
@@ -194,6 +199,7 @@ export default function FolderView({ containerId }: FolderViewProps) {
           theme={folder.theme}
           themeCustom={folder.themeCustom}
           backgroundUrl={folderData.themeBackgroundUrl}
+          inheritedTheme={folderData.inheritedTheme}
           kind="folder"
           access={access}
           canDelete

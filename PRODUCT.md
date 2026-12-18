@@ -35,12 +35,15 @@ expression; character lives in type, copy and small details.
 - Access management is owner-only and lives with the room, folder or file it
   governs; on room and folder pages it is reached from the header, never below
   the item list.
-- Each room and folder can pick its own overall theme from a popover with
+- Rooms, folders and files can pick their own overall theme from a popover with
   **Preset** and **Custom** tabs. Presets show mini page previews with their
   pattern and colors. Custom lets you pick a background and accent color and
-  upload a background image. While inside the room/folder, the whole page takes
-  on that style; leaving returns the house theme. The choice is shared with
-  everyone who can open it; "House" follows the global theme.
+  upload a background image. New rooms, folders and files inherit their
+  parent's theme by default and can be changed at any time; **Inherit** goes
+  back to following the parent and **House** opts out to the plain house
+  palette. While inside a themed page, the whole page takes on that style;
+  leaving returns the house theme. The choice is shared with everyone who can
+  open it.
 - Household members manage their family profile (name, nickname, birthday/age)
   under Household (`/users`). The House Owner can add family members with an
   email and starting password and manage roles.

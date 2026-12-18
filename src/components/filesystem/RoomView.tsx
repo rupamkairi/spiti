@@ -30,9 +30,9 @@ export default function RoomView({ containerId }: RoomViewProps) {
     folderData === undefined
       ? null
       : resolveContainerTheme(
-          folderData.folder.theme,
-          folderData.folder.themeCustom,
-          folderData.themeBackgroundUrl,
+          folderData.effectiveTheme.theme,
+          folderData.effectiveTheme.themeCustom,
+          folderData.effectiveTheme.backgroundUrl,
         ),
   );
   const children = useQuery(api.functions.folder.listChildren, {
@@ -194,6 +194,7 @@ export default function RoomView({ containerId }: RoomViewProps) {
           theme={folder.theme}
           themeCustom={folder.themeCustom}
           backgroundUrl={folderData.themeBackgroundUrl}
+          inheritedTheme={folderData.inheritedTheme}
           kind="room"
           access={access}
           canDelete={!isTopLevelRoom}

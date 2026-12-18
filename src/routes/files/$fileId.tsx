@@ -7,6 +7,13 @@ import { api } from "@/convex/_generated/api";
 import { Id } from "@/convex/_generated/dataModel";
 import Button from "@/components/editors/Buttons";
 import AccessDialog from "@/components/access/AccessDialog";
+import BoardWorkspace from "@/components/board/BoardWorkspace";
+import AlbumWorkspace from "@/components/album/AlbumWorkspace";
+import { resolveFileKind } from "@/lib/fileKind";
+import ContainerThemePicker, {
+  type InheritedTheme,
+} from "@/components/theme/ContainerThemePicker";
+import { useApplyContainerTheme } from "@/components/theme/ContainerThemeProvider";
 import Icon from "@/components/ui/Icon";
 import VisibilityBadge from "@/components/ui/VisibilityBadge";
 import {
@@ -15,6 +22,7 @@ import {
   CrumbSeparator,
 } from "@/components/ui/Breadcrumbs";
 import { formatDate, useDocumentTitle } from "@/lib/format";
+import { resolveContainerTheme } from "@/lib/containerTheme";
 
 export const Route = createFileRoute("/files/$fileId")({
   component: RouteComponent,
@@ -23,6 +31,15 @@ export const Route = createFileRoute("/files/$fileId")({
 function RouteComponent() {
   const fileId = Route.useParams().fileId as Id<"files">;
   const fileData = useQuery(api.functions.file.getFile, { fileId });
+  useApplyContainerTheme(
+    fileData === undefined
+      ? null
+      : resolveContainerTheme(
+          fileData.effectiveTheme.theme,
+          fileData.effectiveTheme.themeCustom,
+          fileData.effectiveTheme.backgroundUrl,
+        ),
+  );
 
   if (fileData === undefined) {
     return (
@@ -34,6 +51,32 @@ function RouteComponent() {
     );
   }
 
+  const kind = resolveFileKind(fileData.file.kind);
+
+  if (kind === "board") {
+    return (
+      <BoardWorkspace
+        key={fileId}
+        file={fileData.file}
+        access={fileData.access}
+        themeBackgroundUrl={fileData.themeBackgroundUrl}
+        inheritedTheme={fileData.inheritedTheme}
+      />
+    );
+  }
+
+  if (kind === "album") {
+    return (
+      <AlbumWorkspace
+        key={fileId}
+        file={fileData.file}
+        access={fileData.access}
+        themeBackgroundUrl={fileData.themeBackgroundUrl}
+        inheritedTheme={fileData.inheritedTheme}
+      />
+    );
+  }
+
   return (
     <FileForm
       key={fileId}
@@ -42,6 +85,8 @@ function RouteComponent() {
       objectIds={fileData.objects.map((object) => object._id)}
       access={fileData.access}
       parentId={fileData.file.parentId}
+      themeBackgroundUrl={fileData.themeBackgroundUrl}
+      inheritedTheme={fileData.inheritedTheme}
     />
   );
 }
@@ -59,9 +104,17 @@ type FileFormProps = {
     parentId: Id<"folders">;
     visibility: "public" | "private";
     accessGrants: AccessGrant[];
+    theme?: string;
+    themeCustom?: {
+      base: string;
+      accent: string;
+      backgroundStorageId?: Id<"_storage">;
+    };
     createdAt: string;
     updatedAt: string | null;
   };
+  themeBackgroundUrl: string | null;
+  inheritedTheme: InheritedTheme | null;
   content: {
     text: string;
     content: string;
@@ -229,7 +282,14 @@ function FileForm(props: FileFormProps) {
         </div>
 
         {canEdit && (
-          <div className="flex items-center gap-3">
+          <div className="flex flex-wrap items-center gap-3">
+            <ContainerThemePicker
+              target={{ kind: "file", id: props.file._id }}
+              theme={props.file.theme}
+              themeCustom={props.file.themeCustom}
+              backgroundUrl={props.themeBackgroundUrl}
+              inheritedTheme={props.inheritedTheme}
+            />
             {saveState === "saved" && (
               <span className="inline-flex items-center gap-1.5 text-sm text-primary">
                 <Icon name="check" size={15} />

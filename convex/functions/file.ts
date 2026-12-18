@@ -9,7 +9,19 @@ import {
   getFolderAccess,
   prepareAccessGrants,
 } from "../lib/access";
-import { accessGrantsValidator, visibilityValidator } from "../lib/validators";
+import {
+  accessGrantsValidator,
+  containerThemeValidator,
+  customThemeValidator,
+  fileKindValidator,
+  visibilityValidator,
+} from "../lib/validators";
+import {
+  deleteThemeBackground,
+  normalizeCustomTheme,
+  resolveFileTheme,
+  themePayload,
+} from "../lib/theme";
 
 async function resolveObjects(
   ctx: QueryCtx,
@@ -92,7 +104,20 @@ export const getFile = query({
 
     const content = await ctx.db.get("content", file.contentId);
     const objects = await resolveObjects(ctx, content);
-    return { file, content, objects, access };
+    const backgroundStorageId = file.themeCustom?.backgroundStorageId;
+    const themeBackgroundUrl = backgroundStorageId
+      ? await ctx.storage.getUrl(backgroundStorageId)
+      : null;
+    const resolvedTheme = await resolveFileTheme(ctx, file);
+
+    return {
+      file,
+      content,
+      objects,
+      access,
+      themeBackgroundUrl,
+      ...themePayload(file, resolvedTheme),
+    };
   },
 });
 
@@ -126,6 +151,7 @@ export const createFile = mutation({
     name: v.string(),
     parentId: v.id("folders"),
     visibility: v.optional(visibilityValidator),
+    kind: v.optional(fileKindValidator),
   },
   handler: async (ctx, args) => {
     const userId = await getAuthUserId(ctx);
@@ -168,8 +194,41 @@ export const createFile = mutation({
       contentId,
       visibility: args.visibility ?? defaultChildVisibility(parent),
       accessGrants: [],
+      kind: args.kind ?? "file",
       createdAt: now,
       updatedAt: now,
+    });
+  },
+});
+
+export const renameFile = mutation({
+  args: {
+    fileId: v.id("files"),
+    name: v.string(),
+  },
+  handler: async (ctx, args) => {
+    const userId = await getAuthUserId(ctx);
+    if (!userId) {
+      throw new Error("Unauthenticated");
+    }
+
+    const name = args.name.trim();
+    if (!name) {
+      throw new Error("Name is required");
+    }
+
+    const file = await ctx.db.get("files", args.fileId);
+    if (!file) {
+      throw new Error("File not found");
+    }
+    const access = await getFileAccess(ctx, userId, file);
+    if (!canEdit(access)) {
+      throw new Error("You do not have permission to rename this file");
+    }
+
+    await ctx.db.patch("files", args.fileId, {
+      name,
+      updatedAt: new Date().toISOString(),
     });
   },
 });
@@ -359,6 +418,75 @@ export const setFileAccess = mutation({
   },
 });
 
+export const generateThemeUploadUrl = mutation({
+  args: {
+    fileId: v.id("files"),
+  },
+  handler: async (ctx, args) => {
+    const userId = await getAuthUserId(ctx);
+    if (!userId) {
+      throw new Error("Unauthenticated");
+    }
+
+    const file = await ctx.db.get("files", args.fileId);
+    if (!file) {
+      throw new Error("File not found");
+    }
+    const access = await getFileAccess(ctx, userId, file);
+    if (!canEdit(access)) {
+      throw new Error("You do not have permission to change this theme");
+    }
+
+    return await ctx.storage.generateUploadUrl();
+  },
+});
+
+export const setFileTheme = mutation({
+  args: {
+    fileId: v.id("files"),
+    theme: v.optional(containerThemeValidator),
+    customTheme: v.optional(customThemeValidator),
+  },
+  handler: async (ctx, args) => {
+    const userId = await getAuthUserId(ctx);
+    if (!userId) {
+      throw new Error("Unauthenticated");
+    }
+
+    const file = await ctx.db.get("files", args.fileId);
+    if (!file) {
+      throw new Error("File not found");
+    }
+    const access = await getFileAccess(ctx, userId, file);
+    if (!canEdit(access)) {
+      throw new Error("You do not have permission to change this theme");
+    }
+
+    let nextCustom: Doc<"files">["themeCustom"];
+    if (args.theme === "custom") {
+      if (!args.customTheme) {
+        throw new Error("Custom theme colors are required");
+      }
+      nextCustom = await normalizeCustomTheme(ctx, args.customTheme);
+    } else if (args.customTheme) {
+      throw new Error("Custom theme details require the custom theme");
+    }
+
+    const previousBackgroundId = file.themeCustom?.backgroundStorageId;
+    const nextBackgroundId = nextCustom?.backgroundStorageId;
+
+    // Theming is presentation, not an edit, so `updatedAt` stays untouched.
+    await ctx.db.patch("files", args.fileId, {
+      theme: args.theme,
+      themeCustom: nextCustom,
+    });
+
+    if (previousBackgroundId && previousBackgroundId !== nextBackgroundId) {
+      await deleteThemeBackground(ctx, previousBackgroundId);
+    }
+  },
+});
+
 export const deleteFile = mutation({
   args: {
     fileId: v.id("files"),
@@ -379,7 +507,16 @@ export const deleteFile = mutation({
       throw new Error("Only the file owner can delete this file");
     }
 
+    const backgroundId = file.themeCustom?.backgroundStorageId;
+    const boardItems = await ctx.db
+      .query("boardItems")
+      .withIndex("by_fileId", (q) => q.eq("fileId", args.fileId))
+      .collect();
+    for (const item of boardItems) {
+      await ctx.db.delete("boardItems", item._id);
+    }
     await ctx.db.delete("content", file.contentId);
     await ctx.db.delete("files", args.fileId);
+    await deleteThemeBackground(ctx, backgroundId);
   },
 });

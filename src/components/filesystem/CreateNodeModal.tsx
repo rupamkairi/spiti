@@ -4,9 +4,11 @@ import { api } from "@/convex/_generated/api";
 import { Id } from "@/convex/_generated/dataModel";
 import Button from "../editors/Buttons";
 import Icon, { type IconName } from "../ui/Icon";
+import { FILE_KINDS, type FileKind } from "@/lib/fileKind";
 
 type Visibility = "public" | "private";
-type NodeKind = "room" | "folder" | "file";
+type NodeKind = "room" | "folder" | FileKind;
+type CreateOptionKind = "folder" | FileKind;
 
 export type CreateParentContext = {
   name: string;
@@ -20,24 +22,25 @@ interface CreateNodeModalProps {
   onClose: () => void;
   parentId: Id<"folders"> | null;
   parent?: CreateParentContext | null;
-  initialKind?: "folder" | "file" | "room";
+  initialKind?: "folder" | "file" | "board" | "album" | "room";
 }
 
-const KIND_COPY: Record<
-  Exclude<NodeKind, "room">,
-  { label: string; description: string; placeholder: string }
-> = {
-  folder: {
-    label: "Folder",
-    description: "Group related files and folders together.",
-    placeholder: "e.g. Photos",
-  },
-  file: {
-    label: "File",
-    description: "A page for writing, with room for objects.",
-    placeholder: "e.g. Trip notes",
-  },
-};
+const FOLDER_DESCRIPTION = "Group related files and folders together.";
+const ROOM_DESCRIPTION =
+  "A space inside here, with its own page and contents.";
+
+function initialCreateOption(
+  initialKind: CreateNodeModalProps["initialKind"],
+): CreateOptionKind {
+  if (
+    initialKind === "file" ||
+    initialKind === "board" ||
+    initialKind === "album"
+  ) {
+    return initialKind;
+  }
+  return "folder";
+}
 
 export default function CreateNodeModal(props: CreateNodeModalProps) {
   if (!props.isOpen) return null;
@@ -63,8 +66,8 @@ function CreateNodeModalContent({
       : parent.visibility
     : "public";
 
-  const [kind, setKind] = useState<"folder" | "file">(
-    initialKind === "file" ? "file" : "folder",
+  const [kind, setKind] = useState<CreateOptionKind>(
+    initialCreateOption(initialKind),
   );
   const [asRoom, setAsRoom] = useState(initialKind === "room");
   const [name, setName] = useState("");
@@ -74,27 +77,36 @@ function CreateNodeModalContent({
 
   const effectiveKind: NodeKind = isRoot
     ? "room"
-    : kind === "file"
-      ? "file"
-      : asRoom
+    : kind === "folder"
+      ? asRoom
         ? "room"
-        : "folder";
+        : "folder"
+      : kind;
 
-  const copy = KIND_COPY[kind];
+  const selectedItemKind =
+    kind === "folder" ? null : FILE_KINDS.find((item) => item.value === kind);
+
   const title =
     effectiveKind === "room"
       ? "New room"
-      : effectiveKind === "file"
-        ? "New file"
-        : "New folder";
+      : effectiveKind === "folder"
+        ? "New folder"
+        : `New ${effectiveKind}`;
   const submitLabel =
     effectiveKind === "room"
       ? "Create room"
-      : effectiveKind === "file"
-        ? "Create file"
-        : "Create folder";
-  const namePlaceholder =
-    effectiveKind === "room" ? "e.g. Study" : copy.placeholder;
+      : effectiveKind === "folder"
+        ? "Create folder"
+        : `Create ${effectiveKind}`;
+  const namePlaceholder = isRoot
+    ? "e.g. Study"
+    : effectiveKind === "room"
+      ? "e.g. Study"
+      : effectiveKind === "folder"
+        ? asRoom
+          ? "e.g. Study"
+          : "e.g. Photos"
+        : (selectedItemKind?.placeholder ?? "e.g. Trip notes");
 
   const defaultNote = parent
     ? parent.kind === "room"
@@ -117,11 +129,12 @@ function CreateNodeModalContent({
         if (isRoot) {
           await createRoom({ name: trimmedName });
         } else if (parentId !== null) {
-          if (effectiveKind === "file") {
+          if (effectiveKind === "file" || effectiveKind === "board" || effectiveKind === "album") {
             await createFile({
               name: trimmedName,
               parentId,
               visibility,
+              kind: effectiveKind,
             });
           } else {
             await createFolder({
@@ -163,31 +176,55 @@ function CreateNodeModalContent({
                   What are you creating?
                 </legend>
                 <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
-                  {(["folder", "file"] as const).map((option) => {
-                    const optionCopy = KIND_COPY[option];
-                    return (
-                      <OptionCard
-                        key={option}
-                        name="node-kind"
-                        value={option}
-                        checked={kind === option}
-                        onChange={() => setKind(option)}
-                        icon={option === "folder" ? "folder" : "file"}
-                        label={
-                          option === "folder" && asRoom
-                            ? "Room"
-                            : optionCopy.label
-                        }
-                        description={
-                          option === "folder" && asRoom
-                            ? "A space inside here, with its own page and contents."
-                            : optionCopy.description
-                        }
-                        disabled={isLoading}
-                      />
-                    );
-                  })}
+                  <OptionCard
+                    name="node-category"
+                    value="folder"
+                    checked={kind === "folder"}
+                    onChange={() => setKind("folder")}
+                    icon={asRoom ? "door" : "folder"}
+                    label={asRoom ? "Room" : "Folder"}
+                    description={
+                      asRoom ? ROOM_DESCRIPTION : FOLDER_DESCRIPTION
+                    }
+                    disabled={isLoading}
+                  />
+                  <OptionCard
+                    name="node-category"
+                    value="file"
+                    checked={kind !== "folder"}
+                    onChange={() => {
+                      if (kind === "folder") setKind("file");
+                    }}
+                    icon="file"
+                    label="File"
+                    description="A document, board, or album."
+                    disabled={isLoading}
+                  />
                 </div>
+
+                {kind !== "folder" && (
+                  <div className="mt-4">
+                    <legend className="mb-2 text-sm font-medium">
+                      File type
+                    </legend>
+                    <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+                      {FILE_KINDS.map((option) => (
+                        <OptionCard
+                          key={option.value}
+                          name="node-kind"
+                          value={option.value}
+                          checked={kind === option.value}
+                          onChange={() => setKind(option.value)}
+                          icon={option.icon}
+                          label={option.label}
+                          description={option.description}
+                          disabled={isLoading}
+                          compact
+                        />
+                      ))}
+                    </div>
+                  </div>
+                )}
 
                 {kind === "folder" && (
                   <label className="mt-3 flex cursor-pointer items-start justify-between gap-4 rounded-xl border border-base-300/80 p-3.5 transition-colors hover:border-base-content/25 hover:bg-base-200/40">
@@ -207,7 +244,7 @@ function CreateNodeModalContent({
                         </span>
                         <span className="mt-0.5 block text-xs leading-relaxed text-base-content/65">
                           Gives it its own room page and a Room badge alongside
-                          folders and files.
+                          folders, files, boards and albums.
                         </span>
                       </span>
                     </span>
@@ -234,7 +271,7 @@ function CreateNodeModalContent({
               <input
                 id="create-node-name"
                 type="text"
-                placeholder={isRoot ? "e.g. Study" : namePlaceholder}
+                placeholder={namePlaceholder}
                 className="input w-full"
                 value={name}
                 onChange={(e) => setName(e.target.value)}
@@ -324,11 +361,13 @@ function CreateNodeModalContent({
           </div>
         </form>
       </div>
-      <form method="dialog" className="modal-backdrop">
-        <Button onClick={onClose} disabled={isLoading}>
-          close
-        </Button>
-      </form>
+      <div
+        className="modal-backdrop"
+        aria-hidden="true"
+        onClick={() => {
+          if (!isLoading) onClose();
+        }}
+      />
     </dialog>
   );
 }
@@ -342,6 +381,7 @@ type OptionCardProps = {
   label: string;
   description: string;
   disabled?: boolean;
+  compact?: boolean;
 };
 
 function OptionCard({
@@ -353,10 +393,13 @@ function OptionCard({
   label,
   description,
   disabled,
+  compact = false,
 }: OptionCardProps) {
   return (
     <label
       className={`flex cursor-pointer items-start gap-3 rounded-xl border p-3.5 transition-colors ${
+        compact ? "sm:flex-col sm:gap-2 sm:p-3" : ""
+      } ${
         checked
           ? "border-primary bg-primary/[0.06]"
           : "border-base-300/80 hover:border-base-content/25 hover:bg-base-200/40"
@@ -364,6 +407,8 @@ function OptionCard({
     >
       <span
         className={`mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl transition-colors ${
+          compact ? "sm:mt-0" : ""
+        } ${
           checked
             ? "bg-primary/12 text-primary"
             : "bg-base-200 text-base-content/65"
@@ -373,7 +418,11 @@ function OptionCard({
       </span>
       <span className="min-w-0 flex-1">
         <span className="block text-sm font-medium">{label}</span>
-        <span className="mt-0.5 block text-xs leading-relaxed text-base-content/65">
+        <span
+          className={`mt-0.5 block text-xs leading-relaxed text-base-content/65 ${
+            compact ? "line-clamp-2" : ""
+          }`}
+        >
           {description}
         </span>
       </span>
@@ -384,7 +433,9 @@ function OptionCard({
         checked={checked}
         onChange={onChange}
         disabled={disabled}
-        className="radio radio-primary radio-sm mt-1.5 shrink-0"
+        className={`radio radio-primary radio-sm mt-1.5 shrink-0 ${
+          compact ? "sm:hidden" : ""
+        }`}
       />
     </label>
   );

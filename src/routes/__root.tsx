@@ -87,7 +87,7 @@ function AppShell() {
       style={style}
     >
       <SiteHeader />
-      <main className="mx-auto w-full max-w-4xl px-5 pb-24 pt-7 sm:px-8 sm:pt-10 lg:px-10">
+      <main className="mx-auto w-full max-w-6xl px-5 pb-24 pt-7 sm:px-8 sm:pt-10 lg:px-10">
         <Outlet />
       </main>
     </div>
@@ -243,7 +243,7 @@ function SiteHeader() {
 
   return (
     <header className="sticky top-0 z-30 border-b border-base-300/60 bg-base-100/90 backdrop-blur">
-      <div className="mx-auto flex w-full max-w-4xl items-center justify-between gap-3 px-5 py-3 sm:px-8 lg:px-10">
+      <div className="mx-auto flex w-full max-w-6xl items-center justify-between gap-3 px-5 py-3 sm:px-8 lg:px-10">
         <Brand />
         <div className="flex items-center gap-2 md:gap-3">
           <nav aria-label="Main" className="hidden items-center gap-1 md:flex">

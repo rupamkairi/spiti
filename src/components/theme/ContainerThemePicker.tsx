@@ -28,16 +28,33 @@ import { useTheme } from "@/lib/theme";
 
 type ThemeCustomProp = Doc<"folders">["themeCustom"];
 
+export type ThemeTarget =
+  | { kind: "room" | "folder"; id: Id<"folders"> }
+  | { kind: "file"; id: Id<"files"> };
+
+export type InheritedTheme = {
+  sourceName: string;
+  theme: string;
+  themeCustom: ThemeCustomProp;
+  backgroundUrl: string | null;
+};
+
 type ContainerThemePickerProps = {
-  folderId: Id<"folders">;
+  target: ThemeTarget;
   theme: string | undefined;
   themeCustom: ThemeCustomProp;
   backgroundUrl: string | null | undefined;
-  kind: "room" | "folder";
+  inheritedTheme: InheritedTheme | null;
+};
+
+const TARGET_LABEL: Record<ThemeTarget["kind"], string> = {
+  room: "Room theme",
+  folder: "Folder theme",
+  file: "File theme",
 };
 
 export default function ContainerThemePicker(props: ContainerThemePickerProps) {
-  const label = props.kind === "room" ? "Room theme" : "Folder theme";
+  const label = TARGET_LABEL[props.target.kind];
 
   return (
     <Popover
@@ -65,26 +82,33 @@ export default function ContainerThemePicker(props: ContainerThemePickerProps) {
 }
 
 type TabKey = "preset" | "custom";
+type ThemeSelection = "inherit" | ContainerThemeChoice | "custom";
 
 const FALLBACK_BASE = "#f4efe6";
 const FALLBACK_ACCENT = "#3f6b57";
 
 function ThemePickerPanel({
-  folderId,
+  target,
   theme,
   themeCustom,
   backgroundUrl,
-  kind,
+  inheritedTheme,
   close,
 }: ContainerThemePickerProps & { close: () => void }) {
   const { resolvedTheme } = useTheme();
   const mode: CustomPaletteMode = resolvedTheme === "dusk" ? "dark" : "light";
-  const kindLabel = kind === "room" ? "room" : "folder";
-  const label = kind === "room" ? "Room theme" : "Folder theme";
+  const kindLabel = target.kind;
+  const label = TARGET_LABEL[target.kind];
 
   const savedIsCustom = theme === "custom" && !!themeCustom;
-  const currentChoice: ContainerThemeChoice | "custom" =
-    theme === "custom" ? "custom" : (containerThemeOf(theme) ?? "house");
+  const currentSelection: ThemeSelection =
+    theme === "custom"
+      ? "custom"
+      : theme === undefined
+        ? inheritedTheme
+          ? "inherit"
+          : "house"
+        : (containerThemeOf(theme) ?? "house");
 
   const [tab, setTab] = useState<TabKey>(savedIsCustom ? "custom" : "preset");
   const [draftBase, setDraftBase] = useState(themeCustom?.base ?? FALLBACK_BASE);
@@ -106,8 +130,8 @@ function ThemePickerPanel({
   const setFolderTheme = useMutation(
     api.functions.folder.setFolderTheme,
   ).withOptimisticUpdate((localStore, args) => {
-    // Custom themes wait for the resolved background URL; presets apply live.
-    if (args.theme === "custom") return;
+    // Inherit and custom need the server to resolve the resulting palette.
+    if (args.theme === undefined || args.theme === "custom") return;
     const current = localStore.getQuery(api.functions.folder.getFolder, {
       folderId: args.folderId,
     });
@@ -123,12 +147,38 @@ function ThemePickerPanel({
           themeCustom: undefined,
         },
         themeBackgroundUrl: null,
+        effectiveTheme: {
+          theme: args.theme,
+          themeCustom: undefined,
+          backgroundUrl: null,
+        },
+        inheritedTheme: null,
       },
     );
   });
-  const generateThemeUploadUrl = useMutation(
+  const setFileTheme = useMutation(api.functions.file.setFileTheme);
+  const generateFolderThemeUploadUrl = useMutation(
     api.functions.folder.generateThemeUploadUrl,
   );
+  const generateFileThemeUploadUrl = useMutation(
+    api.functions.file.generateThemeUploadUrl,
+  );
+
+  const saveTheme = (
+    nextTheme: ContainerThemeChoice | "custom" | undefined,
+    customTheme?: {
+      base: string;
+      accent: string;
+      backgroundStorageId?: Id<"_storage">;
+    },
+  ) =>
+    target.kind === "file"
+      ? setFileTheme({ fileId: target.id, theme: nextTheme, customTheme })
+      : setFolderTheme({
+          folderId: target.id,
+          theme: nextTheme,
+          customTheme,
+        });
 
   useEffect(() => {
     return () => {
@@ -170,14 +220,11 @@ function ThemePickerPanel({
     tabRefs.current[next]?.focus();
   };
 
-  const choosePreset = (choice: ContainerThemeChoice) => {
-    if (isBusy || currentChoice === choice) return;
+  const chooseTheme = (choice: ThemeSelection) => {
+    if (isBusy || currentSelection === choice) return;
     setError(null);
     setIsBusy(true);
-    void setFolderTheme({
-      folderId,
-      theme: choice === "house" ? undefined : choice,
-    })
+    void saveTheme(choice === "inherit" ? undefined : choice)
       .catch((err: unknown) => {
         setError(
           err instanceof Error ? err.message : "Could not change the theme",
@@ -233,7 +280,10 @@ function ThemePickerPanel({
       try {
         let backgroundStorageId: Id<"_storage"> | undefined;
         if (draftFile) {
-          const uploadUrl = await generateThemeUploadUrl({ folderId });
+          const uploadUrl =
+            target.kind === "file"
+              ? await generateFileThemeUploadUrl({ fileId: target.id })
+              : await generateFolderThemeUploadUrl({ folderId: target.id });
           const response = await fetch(uploadUrl, {
             method: "POST",
             headers: { "Content-Type": draftFile.type },
@@ -259,14 +309,10 @@ function ThemePickerPanel({
           backgroundStorageId = themeCustom.backgroundStorageId;
         }
 
-        await setFolderTheme({
-          folderId,
-          theme: "custom",
-          customTheme: {
-            base,
-            accent,
-            ...(backgroundStorageId ? { backgroundStorageId } : {}),
-          },
+        await saveTheme("custom", {
+          base,
+          accent,
+          ...(backgroundStorageId ? { backgroundStorageId } : {}),
         });
         close();
       } catch (err: unknown) {
@@ -334,8 +380,43 @@ function ThemePickerPanel({
             aria-label={`${label} presets`}
             className="grid grid-cols-2 gap-2"
           >
+            {inheritedTheme && (
+              <button
+                type="button"
+                role="radio"
+                aria-checked={currentSelection === "inherit"}
+                disabled={isBusy}
+                onClick={() => chooseTheme("inherit")}
+                className={`flex flex-col rounded-2xl border p-1.5 text-left transition-colors disabled:cursor-wait disabled:opacity-80 ${
+                  currentSelection === "inherit"
+                    ? "border-primary bg-primary/[0.06] ring-1 ring-primary/40"
+                    : "border-base-300/70 hover:border-base-content/20 hover:bg-base-200/40"
+                }`}
+              >
+                <InheritedPreview
+                  inheritedTheme={inheritedTheme}
+                  mode={mode}
+                />
+                <span className="flex items-start justify-between gap-1.5 px-1 pb-0.5 pt-2">
+                  <span className="min-w-0">
+                    <span className="block truncate text-[13px] font-medium">
+                      Inherit
+                    </span>
+                    <span className="mt-0.5 block truncate text-[10px] text-base-content/60">
+                      Follows {inheritedTheme.sourceName}
+                    </span>
+                  </span>
+                  {currentSelection === "inherit" && (
+                    <span className="mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-primary text-primary-content">
+                      <Icon name="check" size={10} strokeWidth={2.5} />
+                    </span>
+                  )}
+                </span>
+              </button>
+            )}
+
             {CONTAINER_THEMES.map((option) => {
-              const isSelected = currentChoice === option.id;
+              const isSelected = currentSelection === option.id;
               return (
                 <button
                   key={option.id}
@@ -343,7 +424,7 @@ function ThemePickerPanel({
                   role="radio"
                   aria-checked={isSelected}
                   disabled={isBusy}
-                  onClick={() => choosePreset(option.id)}
+                  onClick={() => chooseTheme(option.id)}
                   className={`flex flex-col rounded-2xl border p-1.5 text-left transition-colors disabled:cursor-wait disabled:opacity-80 ${
                     isSelected
                       ? "border-primary bg-primary/[0.06] ring-1 ring-primary/40"
@@ -558,11 +639,42 @@ function ThemePickerPanel({
       )}
 
       <p className="px-2.5 pb-1 pt-2.5 text-[10px] leading-relaxed text-base-content/55">
-        {containerThemeLabel(theme === "custom" ? "custom" : theme)} · Everyone
-        who can open this {kindLabel} sees its theme.
+        {theme === undefined
+          ? inheritedTheme
+            ? `Following ${inheritedTheme.sourceName}`
+            : "House"
+          : containerThemeLabel(theme)}{" "}
+        · Everyone who can open this {kindLabel} sees its theme.
       </p>
     </div>
   );
+}
+
+function InheritedPreview({
+  inheritedTheme,
+  mode,
+}: {
+  inheritedTheme: InheritedTheme;
+  mode: CustomPaletteMode;
+}) {
+  const base = normalizeHexColor(inheritedTheme.themeCustom?.base);
+  const accent = normalizeHexColor(inheritedTheme.themeCustom?.accent);
+  if (inheritedTheme.theme === "custom" && base && accent) {
+    return (
+      <CustomPreview
+        base={base}
+        accent={accent}
+        mode={mode}
+        backgroundUrl={inheritedTheme.backgroundUrl}
+        className="h-[78px] w-full"
+      />
+    );
+  }
+  const presetId: ContainerThemeChoice =
+    inheritedTheme.theme === "house"
+      ? "house"
+      : (containerThemeOf(inheritedTheme.theme) ?? "house");
+  return <PresetPreviewTile themeId={presetId} />;
 }
 
 function PresetPreviewTile({ themeId }: { themeId: ContainerThemeChoice }) {

@@ -4,7 +4,9 @@ import {
   accessGrantsValidator,
   containerThemeValidator,
   customThemeValidator,
+  fileKindValidator,
   folderKindValidator,
+  linkMetadataValidator,
   visibilityValidator,
 } from "./lib/validators";
 
@@ -47,6 +49,9 @@ export default defineSchema({
     contentId: v.id("content"),
     visibility: visibilityValidator,
     accessGrants: accessGrantsValidator,
+    kind: v.optional(fileKindValidator),
+    theme: v.optional(containerThemeValidator),
+    themeCustom: v.optional(customThemeValidator),
     createdAt: v.string(),
     updatedAt: v.union(v.string(), v.null()),
   })
@@ -67,7 +72,22 @@ export default defineSchema({
     url: v.optional(v.string()),
     type: v.string(),
     name: v.string(),
+    metadata: v.optional(linkMetadataValidator),
     ownerId: v.id("users"),
     createdAt: v.string(),
   }).index("by_ownerId", ["ownerId"]),
+  boardItems: defineTable({
+    fileId: v.id("files"),
+    kind: v.union(v.literal("object"), v.literal("text")),
+    objectId: v.optional(v.id("objects")),
+    text: v.optional(v.string()),
+    x: v.number(),
+    y: v.number(),
+    width: v.optional(v.number()),
+    height: v.optional(v.number()),
+    createdAt: v.string(),
+    updatedAt: v.string(),
+  })
+    .index("by_fileId", ["fileId"])
+    .index("by_objectId", ["objectId"]),
 });

@@ -7,6 +7,7 @@ import Icon, { type IconName } from "@/components/ui/Icon";
 import VisibilityBadge from "@/components/ui/VisibilityBadge";
 import { AvatarStack, type AvatarPerson } from "@/components/ui/MemberAvatar";
 import { formatDate } from "@/lib/format";
+import { fileKindMeta, resolveFileKind, type FileKind } from "@/lib/fileKind";
 
 type AccessGrant = {
   userId: Id<"users">;
@@ -23,8 +24,13 @@ type BaseChild = {
 };
 
 export type ChildEntry =
-  | (BaseChild & { kind: "room" | "folder"; id: Id<"folders"> })
-  | (BaseChild & { kind: "file"; id: Id<"files"> });
+  | (BaseChild & { kind: "room"; id: Id<"folders"> })
+  | (BaseChild & { kind: "folder"; id: Id<"folders"> })
+  | (BaseChild & {
+      kind: "file";
+      id: Id<"files">;
+      fileKind: FileKind;
+    });
 
 type FolderRow = {
   _id: Id<"folders">;
@@ -42,6 +48,7 @@ type FileRow = {
   visibility: "public" | "private";
   ownerId: Id<"users">;
   accessGrants: AccessGrant[];
+  kind?: string | null;
   createdAt: string;
   updatedAt: string | null;
 };
@@ -87,6 +94,7 @@ export function buildChildEntries(data: {
       visibility: file.visibility,
       ownerId: file.ownerId,
       accessGrants: file.accessGrants,
+      fileKind: resolveFileKind(file.kind),
       createdAt: file.createdAt,
       updatedAt: file.updatedAt,
     })),
@@ -160,8 +168,8 @@ type KindVisual = {
   pillClass: string;
 };
 
-function kindVisual(kind: ChildEntry["kind"]): KindVisual {
-  if (kind === "room") {
+function kindVisual(entry: ChildEntry): KindVisual {
+  if (entry.kind === "room") {
     return {
       icon: "door",
       label: "Room",
@@ -171,7 +179,7 @@ function kindVisual(kind: ChildEntry["kind"]): KindVisual {
       pillClass: "bg-primary/10 text-primary",
     };
   }
-  if (kind === "folder") {
+  if (entry.kind === "folder") {
     return {
       icon: "folder",
       label: "Folder",
@@ -179,6 +187,27 @@ function kindVisual(kind: ChildEntry["kind"]): KindVisual {
       eyebrowClass: "text-base-content/50",
       glowClass: "bg-base-200/60",
       pillClass: "bg-base-200 text-base-content/65",
+    };
+  }
+  const meta = fileKindMeta(entry.fileKind);
+  if (meta.kind === "board") {
+    return {
+      icon: "board",
+      label: "Board",
+      tileClass: "bg-accent/12 text-accent",
+      eyebrowClass: "text-accent/80",
+      glowClass: "bg-accent/[0.07]",
+      pillClass: "bg-accent/10 text-accent",
+    };
+  }
+  if (meta.kind === "album") {
+    return {
+      icon: "album",
+      label: "Album",
+      tileClass: "bg-secondary/12 text-secondary",
+      eyebrowClass: "text-secondary/80",
+      glowClass: "bg-secondary/[0.07]",
+      pillClass: "bg-secondary/10 text-secondary",
     };
   }
   return {
@@ -252,7 +281,7 @@ function ChildTile({
   entry: ChildEntry;
   people: AvatarPerson[];
 }) {
-  const visual = kindVisual(entry.kind);
+  const visual = kindVisual(entry);
   return (
     <ChildLink
       entry={entry}
@@ -313,7 +342,9 @@ function ChildRow({
   people: AvatarPerson[];
   showKind?: boolean;
 }) {
-  const visual = kindVisual(entry.kind);
+  const visual = kindVisual(entry);
+  const showKindPill =
+    showKind || (entry.kind === "file" && entry.fileKind !== "file");
   return (
     <ChildLink
       entry={entry}
@@ -326,7 +357,7 @@ function ChildRow({
       </span>
       <span className="flex min-w-0 flex-1 items-center gap-2">
         <span className="truncate text-[15px] font-medium">{entry.name}</span>
-        {showKind && (
+        {showKindPill && (
           <span
             className={`shrink-0 rounded-full px-2 py-0.5 text-[11px] font-medium ${visual.pillClass}`}
           >

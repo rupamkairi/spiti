@@ -8,9 +8,16 @@ import Icon from "../ui/Icon";
 import PageHeader from "../ui/PageHeader";
 import EmptyState from "../ui/EmptyState";
 import { formatDate, useDocumentTitle } from "@/lib/format";
+import {
+  customThemeStyle,
+  resolveContainerTheme,
+} from "@/lib/containerTheme";
+import { useTheme } from "@/lib/theme";
 
 export default function RoomsView() {
   useDocumentTitle("Rooms");
+  const { resolvedTheme } = useTheme();
+  const mode = resolvedTheme === "dusk" ? "dark" : "light";
   const rooms = useQuery(api.functions.folder.listRooms);
   const [isCreateOpen, setIsCreateOpen] = useState(false);
 
@@ -54,14 +61,38 @@ export default function RoomsView() {
         <ul className="-mx-3 divide-y divide-base-300/60">
           {rooms.map((room) => {
             const isHall = room.slug === "hall";
+            const applied = resolveContainerTheme(
+              room.theme,
+              room.themeCustom,
+              null,
+            );
+            const preset =
+              applied?.kind === "preset" ? applied.id : undefined;
+            const customStyle =
+              applied?.kind === "custom"
+                ? customThemeStyle({
+                    base: applied.config.base,
+                    accent: applied.config.accent,
+                    mode,
+                    variant: "tile",
+                  })
+                : undefined;
             return (
               <li key={room._id}>
                 <Link
                   to="/rooms/$roomId"
                   params={{ roomId: room._id }}
+                  data-container-theme={preset}
+                  style={customStyle}
                   className="group flex items-center gap-4 rounded-xl px-3 py-5 transition-colors hover:bg-base-200/60"
                 >
-                  <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-base-300/70 bg-base-200/60 text-base-content/65 transition-colors group-hover:border-primary/30 group-hover:bg-primary/10 group-hover:text-primary">
+                  <span
+                    className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border transition-colors group-hover:border-primary/30 group-hover:bg-primary/10 group-hover:text-primary ${
+                      applied
+                        ? "border-primary/25 bg-primary/10 text-primary"
+                        : "border-base-300/70 bg-base-200/60 text-base-content/65"
+                    }`}
+                  >
                     <Icon name={isHall ? "home" : "door"} size={22} />
                   </span>
                   <span className="min-w-0 flex-1">

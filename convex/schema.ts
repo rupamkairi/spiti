@@ -2,6 +2,8 @@ import { defineSchema, defineTable } from "convex/server";
 import { v } from "convex/values";
 import {
   accessGrantsValidator,
+  containerThemeValidator,
+  customThemeValidator,
   folderKindValidator,
   visibilityValidator,
 } from "./lib/validators";
@@ -29,6 +31,8 @@ export default defineSchema({
     kind: folderKindValidator,
     visibility: visibilityValidator,
     accessGrants: accessGrantsValidator,
+    theme: v.optional(containerThemeValidator),
+    themeCustom: v.optional(customThemeValidator),
     slug: v.optional(v.string()),
     createdAt: v.string(),
     updatedAt: v.union(v.string(), v.null()),

@@ -1,3 +1,4 @@
+import { visibilityLabel } from "@/lib/format";
 import Icon from "./Icon";
 
 export default function VisibilityBadge({
@@ -15,7 +16,7 @@ export default function VisibilityBadge({
       }`}
     >
       <Icon name={isPublic ? "globe" : "lock"} size={13} />
-      {isPublic ? "Public" : "Private"}
+      {visibilityLabel(visibility)}
     </span>
   );
 }

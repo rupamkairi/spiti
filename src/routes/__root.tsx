@@ -7,10 +7,17 @@ import {
 } from "@tanstack/react-router";
 import { useConvexAuth, useQuery } from "convex/react";
 import { useAuthActions } from "@convex-dev/auth/react";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { api } from "@/convex/_generated/api";
+import type { Id } from "@/convex/_generated/dataModel";
 import Icon from "@/components/ui/Icon";
+import {
+  ContainerThemeProvider,
+  useContainerTheme,
+} from "@/components/theme/ContainerThemeProvider";
 import { initialOf, roleLabel } from "@/lib/format";
+import { customThemeStyle } from "@/lib/containerTheme";
+import { useTheme } from "@/lib/theme";
 
 export const Route = createRootRoute({
   component: RootComponent,
@@ -48,24 +55,78 @@ function RootComponent() {
   }
 
   return (
-    <div className="min-h-screen bg-base-100 text-base-content lg:flex">
-      <Sidebar />
-      <MobileHeader />
-      <main className="min-w-0 flex-1">
-        <div className="mx-auto w-full max-w-5xl px-5 pb-16 pt-6 sm:px-8 lg:px-12 lg:pb-20 lg:pt-10">
-          <Outlet />
-        </div>
+    <ContainerThemeProvider>
+      <AppShell />
+    </ContainerThemeProvider>
+  );
+}
+
+function AppShell() {
+  const containerTheme = useContainerTheme();
+  const { resolvedTheme } = useTheme();
+  const mode = resolvedTheme === "dusk" ? "dark" : "light";
+
+  const custom = containerTheme?.kind === "custom" ? containerTheme : null;
+  const presetId =
+    containerTheme?.kind === "preset" ? containerTheme.id : undefined;
+  const style = custom
+    ? customThemeStyle({
+        base: custom.config.base,
+        accent: custom.config.accent,
+        mode,
+        backgroundUrl: custom.backgroundUrl,
+        variant: "page",
+      })
+    : undefined;
+
+  return (
+    <div
+      id="app-shell"
+      className="container-surface min-h-screen text-base-content"
+      data-container-theme={custom ? "custom" : presetId}
+      style={style}
+    >
+      <SiteHeader />
+      <main className="mx-auto w-full max-w-4xl px-5 pb-24 pt-7 sm:px-8 sm:pt-10 lg:px-10">
+        <Outlet />
       </main>
     </div>
   );
 }
 
-function navItemClass(active: boolean): string {
+function navLinkClass(active: boolean): string {
   return [
-    "flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-colors",
+    "rounded-lg px-3 py-2 text-sm font-medium transition-colors",
     active
-      ? "border border-base-300/70 bg-base-100 text-base-content"
-      : "border border-transparent text-base-content/65 hover:bg-base-100/60 hover:text-base-content",
+      ? "bg-primary/10 text-primary"
+      : "text-base-content/65 hover:bg-base-200/70 hover:text-base-content",
+  ].join(" ");
+}
+
+function settingsLinkClass(active: boolean): string {
+  return [
+    "flex h-9 w-9 items-center justify-center rounded-lg transition-colors",
+    active
+      ? "bg-primary/10 text-primary"
+      : "text-base-content/65 hover:bg-base-200/70 hover:text-base-content",
+  ].join(" ");
+}
+
+function mobileSettingsLinkClass(active: boolean): string {
+  return [
+    "flex h-11 w-11 items-center justify-center rounded-xl transition-colors",
+    active
+      ? "bg-primary/10 text-primary"
+      : "text-base-content/75 hover:bg-base-200/70 hover:text-base-content",
+  ].join(" ");
+}
+
+function mobileNavLinkClass(active: boolean): string {
+  return [
+    "flex items-center gap-3 rounded-xl px-3 py-3 text-[15px] font-medium transition-colors",
+    active
+      ? "bg-primary/10 text-primary"
+      : "text-base-content/75 hover:bg-base-200/70 hover:text-base-content",
   ].join(" ");
 }
 
@@ -75,15 +136,18 @@ function Brand() {
       <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-primary text-primary-content">
         <Icon name="home" size={18} strokeWidth={2} />
       </span>
-      <span className="flex flex-col leading-none">
-        <span className="font-display text-xl font-bold tracking-[-0.02em]">
-          Spiti
-        </span>
-        <span className="mt-1 text-[11px] font-medium text-base-content/65">
-          House commons
-        </span>
+      <span className="font-display text-xl font-bold tracking-[-0.02em]">
+        Spiti
       </span>
     </Link>
+  );
+}
+
+function Avatar({ name }: { name: string }) {
+  return (
+    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-primary/12 text-sm font-semibold text-primary">
+      {initialOf(name)}
+    </span>
   );
 }
 
@@ -94,220 +158,206 @@ function useNavState() {
   const hallId = hall?._id;
   const hallActive =
     pathname === "/" || (!!hallId && pathname === `/rooms/${hallId}`);
-  const roomsActive =
-    pathname === "/rooms" || (pathname.startsWith("/rooms/") && !hallActive);
-  const objectsActive = pathname.startsWith("/objects");
   const usersActive = pathname.startsWith("/users");
   const settingsActive = pathname.startsWith("/settings");
 
   return {
     hall,
     hallActive,
-    roomsActive,
-    objectsActive,
     usersActive,
     settingsActive,
   };
 }
 
-function Sidebar() {
-  const {
-    hall,
-    hallActive,
-    roomsActive,
-    objectsActive,
-    usersActive,
-    settingsActive,
-  } = useNavState();
-  const user = useQuery(api.functions.user.currentUser);
-  const { signOut } = useAuthActions();
-  const displayName =
-    user?.nickname ?? user?.name ?? user?.username ?? "Signed in";
+function HallLink({
+  hallId,
+  className,
+  active,
+  showIcon = false,
+  iconSize = 16,
+  onNavigate,
+}: {
+  hallId: Id<"folders"> | undefined;
+  className: string;
+  active: boolean;
+  showIcon?: boolean;
+  iconSize?: number;
+  onNavigate?: () => void;
+}) {
+  const content = (
+    <>
+      {showIcon && <Icon name="home" size={iconSize} />}
+      Hall
+    </>
+  );
+
+  if (hallId) {
+    return (
+      <Link
+        to="/rooms/$roomId"
+        params={{ roomId: hallId }}
+        className={className}
+        aria-current={active ? "page" : undefined}
+        onClick={onNavigate}
+      >
+        {content}
+      </Link>
+    );
+  }
 
   return (
-    <aside className="sticky top-0 hidden h-screen w-64 shrink-0 flex-col gap-8 border-r border-base-300/70 bg-base-200/50 px-4 py-5 lg:flex">
-      <div className="px-1">
-        <Brand />
-      </div>
-
-      <nav aria-label="Main" className="flex flex-col gap-1">
-        {hall ? (
-          <Link
-            to="/rooms/$roomId"
-            params={{ roomId: hall._id }}
-            className={navItemClass(hallActive)}
-            aria-current={hallActive ? "page" : undefined}
-          >
-            <Icon name="home" size={18} />
-            Hall
-          </Link>
-        ) : (
-          <Link
-            to="/"
-            className={navItemClass(hallActive)}
-            aria-current={hallActive ? "page" : undefined}
-          >
-            <Icon name="home" size={18} />
-            Hall
-          </Link>
-        )}
-        <Link
-          to="/rooms"
-          className={navItemClass(roomsActive)}
-          aria-current={roomsActive ? "page" : undefined}
-        >
-          <Icon name="door" size={18} />
-          Rooms
-        </Link>
-        <Link
-          to="/objects"
-          className={navItemClass(objectsActive)}
-          aria-current={objectsActive ? "page" : undefined}
-        >
-          <Icon name="image" size={18} />
-          Objects
-        </Link>
-        <Link
-          to="/users"
-          className={navItemClass(usersActive)}
-          aria-current={usersActive ? "page" : undefined}
-        >
-          <Icon name="users" size={18} />
-          Users
-        </Link>
-      </nav>
-
-      <div className="mt-auto space-y-3">
-        <Link
-          to="/settings"
-          className={navItemClass(settingsActive)}
-          aria-current={settingsActive ? "page" : undefined}
-        >
-          <Icon name="settings" size={18} />
-          Settings
-        </Link>
-        <div className="flex items-center gap-3 rounded-xl border border-base-300/70 bg-base-100 p-2.5">
-          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-primary/12 text-sm font-semibold text-primary">
-            {initialOf(displayName)}
-          </span>
-          <div className="min-w-0 flex-1">
-            <p className="truncate text-sm font-medium">{displayName}</p>
-            <p className="truncate text-xs text-base-content/65">
-              {roleLabel(user?.role)}
-            </p>
-          </div>
-          {user && (
-            <button
-              type="button"
-              onClick={() => void signOut()}
-              title="Sign out"
-              aria-label="Sign out"
-              className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-base-content/65 transition-colors hover:bg-base-200 hover:text-base-content"
-            >
-              <Icon name="logout" size={16} />
-            </button>
-          )}
-        </div>
-      </div>
-    </aside>
+    <Link
+      to="/"
+      className={className}
+      aria-current={active ? "page" : undefined}
+      onClick={onNavigate}
+    >
+      {content}
+    </Link>
   );
 }
 
-function MobileHeader() {
-  const {
-    hall,
-    hallActive,
-    roomsActive,
-    objectsActive,
-    usersActive,
-    settingsActive,
-  } = useNavState();
+function SiteHeader() {
+  const { hall, hallActive, usersActive, settingsActive } = useNavState();
+  const location = useLocation();
+  const user = useQuery(api.functions.user.currentUser);
   const { signOut } = useAuthActions();
+  const [menuOpen, setMenuOpen] = useState(false);
+  const displayName =
+    user?.nickname ?? user?.name ?? user?.username ?? "Someone at home";
 
-  const pillClass = (active: boolean) =>
-    `inline-flex shrink-0 items-center gap-2 rounded-full px-3 py-1.5 text-sm font-medium transition-colors ${
-      active
-        ? "bg-primary/10 text-primary"
-        : "text-base-content/65 hover:bg-base-200 hover:text-base-content"
-    }`;
+  useEffect(() => {
+    setMenuOpen(false);
+  }, [location.pathname]);
+
+  useEffect(() => {
+    if (!menuOpen) return;
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setMenuOpen(false);
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [menuOpen]);
+
+  const closeMenu = () => setMenuOpen(false);
 
   return (
-    <header className="sticky top-0 z-30 border-b border-base-300/70 bg-base-100 lg:hidden">
-      <div className="flex items-center justify-between gap-3 px-4 pb-2 pt-3">
+    <header className="sticky top-0 z-30 border-b border-base-300/60 bg-base-100/90 backdrop-blur">
+      <div className="mx-auto flex w-full max-w-4xl items-center justify-between gap-3 px-5 py-3 sm:px-8 lg:px-10">
         <Brand />
-        <div className="flex items-center gap-1">
-          <Link
-            to="/settings"
-            aria-label="Settings"
-            aria-current={settingsActive ? "page" : undefined}
-            className={`flex h-9 w-9 items-center justify-center rounded-lg transition-colors ${
-              settingsActive
-                ? "bg-primary/10 text-primary"
-                : "text-base-content/65 hover:bg-base-200 hover:text-base-content"
-            }`}
-          >
-            <Icon name="settings" size={18} />
-          </Link>
+        <div className="flex items-center gap-2 md:gap-3">
+          <nav aria-label="Main" className="hidden items-center gap-1 md:flex">
+            <HallLink
+              hallId={hall?._id}
+              className={navLinkClass(hallActive)}
+              active={hallActive}
+            />
+            <Link
+              to="/users"
+              className={navLinkClass(usersActive)}
+              aria-current={usersActive ? "page" : undefined}
+            >
+              Household
+            </Link>
+            <Link
+              to="/settings"
+              className={settingsLinkClass(settingsActive)}
+              aria-current={settingsActive ? "page" : undefined}
+              aria-label="Settings"
+              title="Settings"
+            >
+              <Icon name="settings" size={18} />
+            </Link>
+          </nav>
+          <div className="hidden items-center gap-2 border-l border-base-300/60 pl-3 md:flex">
+            <span className="flex items-center gap-2 text-sm text-base-content/65">
+              <Avatar name={displayName} />
+              <span className="max-w-28 truncate">{displayName}</span>
+            </span>
+            {user && (
+              <button
+                type="button"
+                onClick={() => void signOut()}
+                title="Sign out"
+                aria-label="Sign out"
+                className="flex h-10 w-10 items-center justify-center rounded-xl text-base-content/65 transition-colors hover:bg-base-200 hover:text-base-content"
+              >
+                <Icon name="logout" size={17} />
+              </button>
+            )}
+          </div>
           <button
             type="button"
-            onClick={() => void signOut()}
-            aria-label="Sign out"
-            title="Sign out"
-            className="flex h-9 w-9 items-center justify-center rounded-lg text-base-content/65 transition-colors hover:bg-base-200 hover:text-base-content"
+            aria-expanded={menuOpen}
+            aria-controls="site-menu"
+            onClick={() => setMenuOpen((value) => !value)}
+            className="inline-flex h-11 items-center gap-2 rounded-xl border border-base-300/70 px-3.5 text-sm font-medium text-base-content/75 transition-colors hover:bg-base-200/70 hover:text-base-content md:hidden"
           >
-            <Icon name="logout" size={18} />
+            <Icon name={menuOpen ? "x" : "menu"} size={18} />
+            {menuOpen ? "Close" : "Menu"}
           </button>
         </div>
       </div>
-      <nav
-        aria-label="Main"
-        className="flex items-center gap-1 overflow-x-auto px-3 pb-2"
-      >
-        {hall ? (
-          <Link
-            to="/rooms/$roomId"
-            params={{ roomId: hall._id }}
-            className={pillClass(hallActive)}
-            aria-current={hallActive ? "page" : undefined}
-          >
-            <Icon name="home" size={16} />
-            Hall
-          </Link>
-        ) : (
-          <Link
-            to="/"
-            className={pillClass(hallActive)}
-            aria-current={hallActive ? "page" : undefined}
-          >
-            <Icon name="home" size={16} />
-            Hall
-          </Link>
-        )}
-        <Link
-          to="/rooms"
-          className={pillClass(roomsActive)}
-          aria-current={roomsActive ? "page" : undefined}
+
+      {menuOpen && (
+        <nav
+          id="site-menu"
+          aria-label="Main menu"
+          className="max-h-[calc(100dvh-4.25rem)] overflow-y-auto border-t border-base-300/60 bg-base-100 px-5 pb-5 pt-3 md:hidden"
         >
-          <Icon name="door" size={16} />
-          Rooms
-        </Link>
-        <Link
-          to="/objects"
-          className={pillClass(objectsActive)}
-          aria-current={objectsActive ? "page" : undefined}
-        >
-          <Icon name="image" size={16} />
-          Objects
-        </Link>
-        <Link
-          to="/users"
-          className={pillClass(usersActive)}
-          aria-current={usersActive ? "page" : undefined}
-        >
-          <Icon name="users" size={16} />
-          Users
-        </Link>
-      </nav>
+          <div className="flex flex-col gap-1">
+            <HallLink
+              hallId={hall?._id}
+              className={mobileNavLinkClass(hallActive)}
+              active={hallActive}
+              showIcon
+              iconSize={18}
+              onNavigate={closeMenu}
+            />
+            <Link
+              to="/users"
+              className={mobileNavLinkClass(usersActive)}
+              aria-current={usersActive ? "page" : undefined}
+              onClick={closeMenu}
+            >
+              <Icon name="users" size={18} />
+              Household
+            </Link>
+            <Link
+              to="/settings"
+              className={mobileSettingsLinkClass(settingsActive)}
+              aria-current={settingsActive ? "page" : undefined}
+              aria-label="Settings"
+              title="Settings"
+              onClick={closeMenu}
+            >
+              <Icon name="settings" size={18} />
+            </Link>
+            <div className="mt-3 flex items-center gap-3 border-t border-base-300/60 pt-4">
+              <Avatar name={displayName} />
+              <div className="min-w-0 flex-1">
+                <p className="truncate text-sm font-medium">{displayName}</p>
+                <p className="truncate text-xs text-base-content/65">
+                  {roleLabel(user?.role)}
+                </p>
+              </div>
+              {user && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    closeMenu();
+                    void signOut();
+                  }}
+                  className="inline-flex h-11 items-center gap-2 rounded-xl px-3 text-sm font-medium text-base-content/65 transition-colors hover:bg-base-200 hover:text-base-content"
+                >
+                  <Icon name="logout" size={17} />
+                  Sign out
+                </button>
+              )}
+            </div>
+          </div>
+        </nav>
+      )}
     </header>
   );
 }

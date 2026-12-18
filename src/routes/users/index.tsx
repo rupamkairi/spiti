@@ -18,9 +18,7 @@ function UsersPage() {
   const setMemberRole = useMutation(api.functions.user.setMemberRole);
 
   const [roleError, setRoleError] = useState<string | null>(null);
-  const [savingRoleFor, setSavingRoleFor] = useState<Id<"users"> | null>(
-    null,
-  );
+  const [savingRoleFor, setSavingRoleFor] = useState<Id<"users"> | null>(null);
 
   if (currentUser === undefined || members === undefined) {
     return (
@@ -52,9 +50,9 @@ function UsersPage() {
   return (
     <div className="space-y-8">
       <div>
-        <h1 className="text-2xl font-semibold">Users</h1>
+        <h1 className="text-2xl font-semibold">Household</h1>
         <p className="mt-1 text-sm text-base-content/60">
-          Manage your profile and the people who can access this house.
+          Your family profile and the people who share this home.
         </p>
       </div>
 
@@ -72,9 +70,11 @@ function UsersPage() {
       <section className="space-y-3">
         <div className="flex items-end justify-between gap-4">
           <div>
-            <h2 className="text-lg font-semibold">House members</h2>
+            <h2 className="text-lg font-semibold">Family members</h2>
             <p className="text-sm text-base-content/60">
-              {members.length} {members.length === 1 ? "member" : "members"}
+              {members.length}{" "}
+              {members.length === 1 ? "family member" : "family members"} at
+              home
             </p>
           </div>
         </div>
@@ -89,17 +89,16 @@ function UsersPage() {
           <table className="table">
             <thead>
               <tr>
-                <th>Member</th>
+                <th>Family member</th>
                 <th>Email</th>
                 <th>Birthday / Age</th>
-                <th>Role</th>
+                <th>Place in the house</th>
               </tr>
             </thead>
             <tbody>
               {members.map((member) => {
                 const isSelf = member._id === currentUser._id;
-                const isOnlyOwner =
-                  member.role === "owner" && ownerCount <= 1;
+                const isOnlyOwner = member.role === "owner" && ownerCount <= 1;
                 const roleDisabled =
                   !isOwner || savingRoleFor !== null || isOnlyOwner;
 
@@ -109,7 +108,7 @@ function UsersPage() {
                       <div className="flex flex-col gap-0.5">
                         <div className="flex items-center gap-2">
                           <span className="font-medium">
-                            {member.nickname ?? member.name ?? "Unnamed member"}
+                            {member.nickname ?? member.name ?? "Family member"}
                           </span>
                           {isSelf && (
                             <span className="badge badge-outline badge-sm">
@@ -122,8 +121,8 @@ function UsersPage() {
                             {member.nickname && member.name
                               ? member.name
                               : member.nickname
-                                ? "No full name"
-                                : "No nickname"}
+                                ? "No full name yet"
+                                : "No nickname yet"}
                           </span>
                         )}
                       </div>
@@ -149,20 +148,17 @@ function UsersPage() {
                           className="select select-bordered select-sm"
                           value={member.role}
                           onChange={(e) =>
-                            handleRoleChange(
-                              member._id,
-                              e.target.value as Role,
-                            )
+                            handleRoleChange(member._id, e.target.value as Role)
                           }
                           disabled={roleDisabled}
                           title={
                             isOnlyOwner
-                              ? "At least one house owner is required"
+                              ? "A house needs at least one House Owner"
                               : undefined
                           }
                         >
-                          <option value="member">Member</option>
-                          <option value="owner">Owner</option>
+                          <option value="member">Family Member</option>
+                          <option value="owner">House Owner</option>
                         </select>
                       ) : (
                         <span
@@ -172,7 +168,9 @@ function UsersPage() {
                               : "badge-ghost"
                           }`}
                         >
-                          {member.role === "owner" ? "Owner" : "Member"}
+                          {member.role === "owner"
+                            ? "House Owner"
+                            : "Family Member"}
                         </span>
                       )}
                     </td>
@@ -185,9 +183,9 @@ function UsersPage() {
 
         {isOwner && (
           <p className="text-xs text-base-content/60">
-            Owners can add members, assign starting passwords, and promote or
-            demote roles. House owners do not automatically get access to
-            private content.
+            House Owners can welcome new family members, set starting passwords,
+            and change roles. Everyone in the house shares the same rights to
+            House rooms, folders, and files.
           </p>
         )}
       </section>
@@ -229,7 +227,9 @@ function ProfileSection({
       .then(() => setProfileSaved(true))
       .catch((err: unknown) => {
         setProfileError(
-          err instanceof Error ? err.message : "Failed to update profile",
+          err instanceof Error
+            ? err.message
+            : "Failed to update household profile",
         );
       })
       .finally(() => setIsSavingProfile(false));
@@ -239,19 +239,19 @@ function ProfileSection({
     <section className="card bg-base-100 shadow-sm border border-base-200">
       <div className="card-body">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 className="card-title text-lg">Your profile</h2>
+          <h2 className="card-title text-lg">Your family profile</h2>
           <span
             className={`badge ${
               role === "owner" ? "badge-primary" : "badge-ghost"
             }`}
           >
-            {role === "owner" ? "Owner" : "Member"}
+            {role === "owner" ? "House Owner" : "Family Member"}
           </span>
         </div>
         <form onSubmit={handleSaveProfile} className="space-y-4 max-w-md">
           <div className="form-control">
             <label className="label" htmlFor="profile-name">
-              <span className="label-text">Name</span>
+              <span className="label-text">Full name</span>
             </label>
             <input
               id="profile-name"
@@ -262,7 +262,7 @@ function ProfileSection({
                 setName(e.target.value);
                 setProfileSaved(false);
               }}
-              placeholder="Your full name"
+              placeholder="Your full name at home"
               maxLength={80}
               required
               disabled={isSavingProfile}
@@ -270,7 +270,7 @@ function ProfileSection({
           </div>
           <div className="form-control">
             <label className="label" htmlFor="profile-nickname">
-              <span className="label-text">Nickname</span>
+              <span className="label-text">Family nickname</span>
             </label>
             <input
               id="profile-nickname"
@@ -281,7 +281,7 @@ function ProfileSection({
                 setNickname(e.target.value);
                 setProfileSaved(false);
               }}
-              placeholder="What people call you"
+              placeholder="What the family calls you"
               maxLength={50}
               disabled={isSavingProfile}
             />
@@ -311,7 +311,7 @@ function ProfileSection({
             </p>
           </div>
           <div className="text-sm text-base-content/60">
-            Signed in as{" "}
+            Sign-in email{" "}
             <span className="font-medium text-base-content">{username}</span>
           </div>
           {profileError && (
@@ -321,7 +321,7 @@ function ProfileSection({
           )}
           {profileSaved && (
             <div className="alert alert-success text-sm">
-              <span>Profile updated.</span>
+              <span>Household profile updated.</span>
             </div>
           )}
           <Button
@@ -332,7 +332,7 @@ function ProfileSection({
             {isSavingProfile ? (
               <span className="loading loading-spinner loading-sm"></span>
             ) : (
-              "Save profile"
+              "Save household profile"
             )}
           </Button>
         </form>
@@ -364,7 +364,9 @@ function AddMemberSection() {
         setPassword("");
       })
       .catch((err: unknown) => {
-        setError(err instanceof Error ? err.message : "Failed to add member");
+        setError(
+          err instanceof Error ? err.message : "Failed to add family member",
+        );
       })
       .finally(() => setIsAdding(false));
   };
@@ -373,16 +375,18 @@ function AddMemberSection() {
     <section className="card bg-base-100 shadow-sm border border-base-200">
       <div className="card-body">
         <div>
-          <h2 className="card-title text-lg">Add member</h2>
+          <h2 className="card-title text-lg">Add family member</h2>
           <p className="mt-1 text-sm text-base-content/60">
-            Create an account for someone in the house. They can sign in with
-            this email and password.
+            Welcome someone into the household. Create their sign-in with an
+            email and starting password.
           </p>
         </div>
         <form onSubmit={handleAddMember} className="space-y-4 max-w-md">
           <div className="form-control">
             <label className="label" htmlFor="add-member-name">
-              <span className="label-text">Name (optional)</span>
+              <span className="label-text">
+                Family member's name (optional)
+              </span>
             </label>
             <input
               id="add-member-name"
@@ -390,7 +394,7 @@ function AddMemberSection() {
               className="input input-bordered w-full"
               value={name}
               onChange={(e) => setName(e.target.value)}
-              placeholder="Member's name"
+              placeholder="Their name"
               maxLength={80}
               disabled={isAdding}
             />
@@ -405,7 +409,7 @@ function AddMemberSection() {
               className="input input-bordered w-full"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              placeholder="member@example.com"
+              placeholder="family@example.com"
               autoComplete="off"
               required
               disabled={isAdding}
@@ -413,7 +417,7 @@ function AddMemberSection() {
           </div>
           <div className="form-control">
             <label className="label" htmlFor="add-member-password">
-              <span className="label-text">Temporary password</span>
+              <span className="label-text">Starting password</span>
             </label>
             <input
               id="add-member-password"
@@ -429,7 +433,7 @@ function AddMemberSection() {
               disabled={isAdding}
             />
             <p className="mt-1 text-xs text-base-content/60">
-              Share this password with the member so they can sign in.
+              Share this starting password with them so they can sign in.
             </p>
           </div>
           {error && (
@@ -440,23 +444,19 @@ function AddMemberSection() {
           {addedEmail && (
             <div className="alert alert-success text-sm">
               <span>
-                Member added. They can now sign in with {addedEmail}.
+                Family member added. They can now sign in with {addedEmail}.
               </span>
             </div>
           )}
           <Button
             type="submit"
             className="btn btn-primary"
-            disabled={
-              isAdding ||
-              !email.trim() ||
-              password.length < 10
-            }
+            disabled={isAdding || !email.trim() || password.length < 10}
           >
             {isAdding ? (
               <span className="loading loading-spinner loading-sm"></span>
             ) : (
-              "Add member"
+              "Add family member"
             )}
           </Button>
         </form>

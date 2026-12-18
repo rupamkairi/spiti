@@ -32,11 +32,11 @@ type UserError = {
 function describeUserError(userError: UserError): string {
   switch (userError.error) {
     case "INVALID_CREDENTIALS":
-      return "Incorrect email or password.";
+      return "That email and password do not match anyone at home.";
     case "USER_NOT_FOUND":
-      return "No account found for that email.";
+      return "No family member is using that email yet.";
     case "USERNAME_TAKEN":
-      return "An account with that email already exists.";
+      return "That email already belongs to a family member.";
     case "PASSWORD_TOO_SHORT":
       return `Password must be at least ${userError.minimumLength} characters.`;
     case "PASSWORD_TOO_LONG":
@@ -76,7 +76,7 @@ function SignInForm() {
   const pending = signingIn || signingUp;
   const isSignUp = mode === "signUp";
 
-  useDocumentTitle(isSignUp ? "Create your account" : "Sign in");
+  useDocumentTitle(isSignUp ? "Join the household" : "Welcome home");
 
   return (
     <div className="w-full max-w-sm">
@@ -94,12 +94,12 @@ function SignInForm() {
 
       <div className="rounded-2xl border border-base-300/70 bg-base-100 p-6 sm:p-7">
         <h1 className="font-display text-xl font-semibold tracking-[-0.02em]">
-          {isSignUp ? "Create your account" : "Welcome back"}
+          {isSignUp ? "Join the household" : "Welcome home"}
         </h1>
         <p className="mt-1 text-sm text-base-content/65">
           {isSignUp
-            ? "Join the house and start collecting what matters."
-            : "Sign in to step back into the house."}
+            ? "Join the family and make this house yours."
+            : "Step back into the house."}
         </p>
 
         <form
@@ -120,10 +120,7 @@ function SignInForm() {
 
               // Owners create member accounts ahead of time. If a member uses
               // the sign-up form with those credentials, sign them in instead.
-              if (
-                isSignUp &&
-                attempt.userError.error === "USERNAME_TAKEN"
-              ) {
+              if (isSignUp && attempt.userError.error === "USERNAME_TAKEN") {
                 const retry = await signIn(credentials);
                 if (retry.status === "complete") {
                   void navigate({ to: "/" });
@@ -195,7 +192,7 @@ function SignInForm() {
             {pending ? (
               <span className="loading loading-spinner loading-sm"></span>
             ) : isSignUp ? (
-              "Create account"
+              "Join household"
             ) : (
               "Sign in"
             )}
@@ -203,7 +200,7 @@ function SignInForm() {
         </form>
 
         <p className="mt-5 text-center text-sm text-base-content/65">
-          {isSignUp ? "Already have an account?" : "New to the house?"}{" "}
+          {isSignUp ? "Already part of the household?" : "New to the house?"}{" "}
           <button
             className="font-medium text-primary hover:underline underline-offset-2"
             type="button"
@@ -212,7 +209,7 @@ function SignInForm() {
               setError(null);
             }}
           >
-            {isSignUp ? "Sign in" : "Create an account"}
+            {isSignUp ? "Sign in" : "Join the household"}
           </button>
         </p>
       </div>

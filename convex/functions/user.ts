@@ -62,7 +62,7 @@ function usernameErrorMessage(userError: {
     case "USERNAME_HAS_INVALID_CHARACTERS":
       return "That email contains characters that are not allowed.";
     case "USERNAME_TAKEN":
-      return "An account with that email already exists.";
+      return "That email already belongs to a family member.";
     default:
       return "Could not create that account.";
   }
@@ -212,7 +212,7 @@ export const addMember = mutation({
       throw new Error("Unauthenticated");
     }
     if (caller.role !== "owner") {
-      throw new Error("Only the house owner can add members");
+      throw new Error("Only the House Owner can add family members");
     }
 
     const email = args.email.trim().toLowerCase();
@@ -244,7 +244,7 @@ export const addMember = mutation({
       { username: email },
     );
     if (existing !== null) {
-      throw new Error("An account with that email already exists");
+      throw new Error("That email already belongs to a family member");
     }
 
     const { userId } = await ctx.runMutation(
@@ -300,19 +300,19 @@ export const setMemberRole = mutation({
       throw new Error("Unauthenticated");
     }
     if (caller.role !== "owner") {
-      throw new Error("Only the house owner can manage member roles");
+      throw new Error("Only the House Owner can manage family roles");
     }
 
     const target = await ctx.db.get("users", args.userId);
     if (!target) {
-      throw new Error("User not found");
+      throw new Error("Family member not found");
     }
 
     if (target.role === "owner" && args.role === "member") {
       const owners = await ctx.db.query("users").collect();
       const ownerCount = owners.filter((user) => user.role === "owner").length;
       if (ownerCount <= 1) {
-        throw new Error("At least one house owner is required");
+        throw new Error("A house needs at least one House Owner");
       }
     }
 

@@ -18,7 +18,7 @@ function SettingsPage() {
   const user = useQuery(api.functions.user.currentUser);
   const { signOut } = useAuthActions();
   const displayName =
-    user?.nickname ?? user?.name ?? user?.username ?? "Signed-in member";
+    user?.nickname ?? user?.name ?? user?.username ?? "Someone at home";
 
   const activeTheme =
     THEMES.find((theme) => theme.id === resolvedTheme) ?? THEMES[0];
@@ -40,7 +40,8 @@ function SettingsPage() {
             Theme
           </h2>
           <p className="mt-1 text-sm text-base-content/65">
-            Applies across the whole house — rooms, folders, files and objects.
+            Sets the house style. A room or folder with its own theme takes over
+            while you are inside it.
           </p>
         </div>
 
@@ -90,21 +91,24 @@ function SettingsPage() {
                   aria-hidden="true"
                   className="overflow-hidden rounded-xl border border-base-300/60 bg-base-100"
                 >
-                  <div className="flex h-[104px]">
-                    <div className="flex w-[27%] flex-col gap-1.5 border-r border-base-300/60 bg-base-200/70 p-2.5">
-                      <span className="mb-1.5 flex items-center gap-1.5">
+                  <div className="flex h-[104px] flex-col">
+                    <div className="flex items-center justify-between border-b border-base-300/60 px-3 py-2.5">
+                      <span className="flex items-center gap-1.5">
                         <span className="h-3 w-3 rounded-md bg-primary" />
                         <span className="h-1.5 w-6 rounded-full bg-base-content/55" />
                       </span>
-                      <span className="h-1.5 w-full rounded-full bg-primary/25" />
-                      <span className="h-1.5 w-4/5 rounded-full bg-base-content/20" />
-                      <span className="h-1.5 w-3/5 rounded-full bg-base-content/15" />
+                      <span className="flex items-center gap-1.5">
+                        <span className="h-1.5 w-4 rounded-full bg-primary/60" />
+                        <span className="h-1.5 w-4 rounded-full bg-base-content/20" />
+                        <span className="h-1.5 w-4 rounded-full bg-base-content/15" />
+                      </span>
                     </div>
-                    <div className="flex flex-1 flex-col justify-center gap-2 p-3">
+                    <div className="flex flex-1 flex-col justify-center gap-2 px-4">
                       <span className="block h-2 w-1/2 rounded-full bg-base-content/75" />
                       <span className="block h-1.5 w-4/5 rounded-full bg-base-content/25" />
+                      <span className="block h-1.5 w-3/5 rounded-full bg-base-content/15" />
                       <span className="mt-1 inline-flex h-4 w-14 items-center justify-center rounded-md bg-primary text-[7px] font-semibold text-primary-content">
-                        Save
+                        New
                       </span>
                     </div>
                   </div>
@@ -166,10 +170,10 @@ function SettingsPage() {
             id="account-heading"
             className="font-display text-xl font-semibold"
           >
-            Account
+            Household
           </h2>
           <p className="mt-1 text-sm text-base-content/65">
-            The person signed in on this device.
+            Who is home on this device.
           </p>
         </div>
 
@@ -181,9 +185,7 @@ function SettingsPage() {
               </span>
               <div className="min-w-0">
                 <div className="flex flex-wrap items-center gap-2">
-                  <p className="truncate text-sm font-medium">
-                    {displayName}
-                  </p>
+                  <p className="truncate text-sm font-medium">{displayName}</p>
                   <span className="rounded-full bg-base-200 px-2.5 py-0.5 text-xs font-medium text-base-content/65">
                     {roleLabel(user.role)}
                   </span>
@@ -207,7 +209,7 @@ function SettingsPage() {
           <div className="flex flex-wrap items-center gap-2">
             <Link to="/users" className="btn btn-outline gap-2">
               <Icon name="users" size={16} />
-              Manage profile
+              Household profile
             </Link>
             <Button
               className="btn btn-outline gap-2"

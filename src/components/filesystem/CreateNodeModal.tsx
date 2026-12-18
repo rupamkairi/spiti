@@ -99,8 +99,8 @@ function CreateNodeModalContent({
   const defaultNote = parent
     ? parent.kind === "room"
       ? parent.isHall
-        ? "Hall is open to the house, so new items here start public."
-        : `New items in ${parent.name} start private.`
+        ? "Hall is open to the house, so new items here start as House."
+        : `New items in ${parent.name} start as Private.`
       : `Inherits ${parent.name}'s current visibility by default.`
     : "";
 
@@ -247,7 +247,7 @@ function CreateNodeModalContent({
             {isRoot ? (
               <div className="rounded-xl border border-base-300/70 bg-base-200/40 p-3.5 text-sm leading-relaxed text-base-content/65">
                 Everyone in the house can see a room. Anything you add inside a
-                new room starts private.
+                new room starts Private.
               </div>
             ) : (
               <fieldset>
@@ -260,8 +260,9 @@ function CreateNodeModalContent({
                     [
                       {
                         value: "public",
-                        label: "Public",
-                        description: "Anyone in the house can view it.",
+                        label: "House",
+                        description:
+                          "Anyone in the house can view and edit it.",
                         icon: "globe" as const,
                       },
                       {

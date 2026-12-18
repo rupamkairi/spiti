@@ -48,7 +48,10 @@ function directAccess(
     return grant.level;
   }
 
-  return node.visibility === "public" ? "view" : "none";
+  // Public house content is shared equally: every member has full rights to
+  // view, edit, delete and manage access. Private content stays limited to its
+  // creator and explicit grantees.
+  return node.visibility === "public" ? "owner" : "none";
 }
 
 function hasExplicitAccess(
@@ -197,7 +200,7 @@ export async function prepareAccessGrants(
   for (const grant of normalized) {
     const user = await ctx.db.get("users", grant.userId);
     if (!user) {
-      throw new Error("User not found");
+      throw new Error("Family member not found");
     }
   }
   return normalized;

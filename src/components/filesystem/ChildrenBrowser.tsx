@@ -1,12 +1,23 @@
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { useQuery } from "convex/react";
 import { Link } from "@tanstack/react-router";
+import { api } from "@/convex/_generated/api";
 import type { Id } from "@/convex/_generated/dataModel";
 import Icon, { type IconName } from "@/components/ui/Icon";
+import VisibilityBadge from "@/components/ui/VisibilityBadge";
+import { AvatarStack, type AvatarPerson } from "@/components/ui/MemberAvatar";
 import { formatDate } from "@/lib/format";
+
+type AccessGrant = {
+  userId: Id<"users">;
+  level: "view" | "edit";
+};
 
 type BaseChild = {
   name: string;
   visibility: "public" | "private";
+  ownerId: Id<"users">;
+  accessGrants: AccessGrant[];
   createdAt: string;
   updatedAt: string | null;
 };
@@ -19,6 +30,8 @@ type FolderRow = {
   _id: Id<"folders">;
   name: string;
   visibility: "public" | "private";
+  ownerId: Id<"users">;
+  accessGrants: AccessGrant[];
   createdAt: string;
   updatedAt: string | null;
 };
@@ -27,8 +40,18 @@ type FileRow = {
   _id: Id<"files">;
   name: string;
   visibility: "public" | "private";
+  ownerId: Id<"users">;
+  accessGrants: AccessGrant[];
   createdAt: string;
   updatedAt: string | null;
+};
+
+type MemberInfo = {
+  _id: Id<"users">;
+  name: string | null;
+  nickname: string | null;
+  username: string | null;
+  role: "owner" | "member";
 };
 
 export function buildChildEntries(data: {
@@ -42,6 +65,8 @@ export function buildChildEntries(data: {
       id: room._id,
       name: room.name,
       visibility: room.visibility,
+      ownerId: room.ownerId,
+      accessGrants: room.accessGrants,
       createdAt: room.createdAt,
       updatedAt: room.updatedAt,
     })),
@@ -50,6 +75,8 @@ export function buildChildEntries(data: {
       id: folder._id,
       name: folder.name,
       visibility: folder.visibility,
+      ownerId: folder.ownerId,
+      accessGrants: folder.accessGrants,
       createdAt: folder.createdAt,
       updatedAt: folder.updatedAt,
     })),
@@ -58,6 +85,8 @@ export function buildChildEntries(data: {
       id: file._id,
       name: file.name,
       visibility: file.visibility,
+      ownerId: file.ownerId,
+      accessGrants: file.accessGrants,
       createdAt: file.createdAt,
       updatedAt: file.updatedAt,
     })),
@@ -126,6 +155,8 @@ type KindVisual = {
   icon: IconName;
   label: string;
   tileClass: string;
+  eyebrowClass: string;
+  glowClass: string;
   pillClass: string;
 };
 
@@ -135,6 +166,8 @@ function kindVisual(kind: ChildEntry["kind"]): KindVisual {
       icon: "door",
       label: "Room",
       tileClass: "bg-primary/12 text-primary",
+      eyebrowClass: "text-primary/80",
+      glowClass: "bg-primary/[0.07]",
       pillClass: "bg-primary/10 text-primary",
     };
   }
@@ -142,7 +175,9 @@ function kindVisual(kind: ChildEntry["kind"]): KindVisual {
     return {
       icon: "folder",
       label: "Folder",
-      tileClass: "bg-base-200/80 text-base-content/65",
+      tileClass: "bg-base-200/80 text-base-content/70",
+      eyebrowClass: "text-base-content/50",
+      glowClass: "bg-base-200/60",
       pillClass: "bg-base-200 text-base-content/65",
     };
   }
@@ -150,8 +185,22 @@ function kindVisual(kind: ChildEntry["kind"]): KindVisual {
     icon: "file",
     label: "File",
     tileClass: "bg-base-200/70 text-base-content/65",
+    eyebrowClass: "text-base-content/50",
+    glowClass: "bg-base-200/50",
     pillClass: "bg-base-200 text-base-content/65",
   };
+}
+
+function peopleLabel(entry: ChildEntry, people: AvatarPerson[]): string {
+  if (people.length === 0) return "";
+  const [owner, ...sharedWith] = people;
+  if (entry.visibility === "private") {
+    if (sharedWith.length === 0) {
+      return `Only ${owner.name} has access`;
+    }
+    return `${owner.name} and ${sharedWith.map((person) => person.name).join(", ")} have access`;
+  }
+  return `Created by ${owner.name}`;
 }
 
 function ChildLink({
@@ -196,46 +245,72 @@ function ChildLink({
   );
 }
 
-function ChildTile({ entry }: { entry: ChildEntry }) {
+function ChildTile({
+  entry,
+  people,
+}: {
+  entry: ChildEntry;
+  people: AvatarPerson[];
+}) {
   const visual = kindVisual(entry.kind);
   return (
     <ChildLink
       entry={entry}
-      className="group flex items-center gap-3 rounded-2xl border border-base-300/70 bg-base-100 p-4 transition-colors hover:border-primary/30 hover:bg-base-200/40"
+      className="group relative flex flex-col overflow-hidden rounded-2xl border border-base-300/70 bg-base-100 p-4 transition-colors hover:border-primary/35 hover:bg-base-200/25"
     >
       <span
-        className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${visual.tileClass}`}
-      >
-        <Icon name={visual.icon} size={20} />
-      </span>
-      <span className="min-w-0 flex-1">
-        <span className="block truncate text-[15px] font-medium">
-          {entry.name}
-        </span>
-        <span className="mt-0.5 flex items-center gap-1.5 text-xs text-base-content/65">
-          {visual.label}
-          <span className="text-base-content/40">·</span>
-          <Icon
-            name={entry.visibility === "public" ? "globe" : "lock"}
-            size={12}
-          />
-          {entry.visibility === "public" ? "Public" : "Private"}
-        </span>
-      </span>
-      <Icon
-        name="chevronRight"
-        size={16}
-        className="shrink-0 text-base-content/30 transition-transform group-hover:translate-x-0.5"
+        aria-hidden="true"
+        className={`pointer-events-none absolute -right-10 -top-12 h-32 w-32 rounded-full ${visual.glowClass}`}
       />
+      <div className="relative flex items-start justify-between gap-3">
+        <span
+          className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl ${visual.tileClass}`}
+        >
+          <Icon name={visual.icon} size={21} />
+        </span>
+        <VisibilityBadge visibility={entry.visibility} />
+      </div>
+      <div className="relative mt-5 min-w-0">
+        <p
+          className={`text-[11px] font-semibold uppercase tracking-[0.14em] ${visual.eyebrowClass}`}
+        >
+          {visual.label}
+        </p>
+        <h3 className="mt-1 truncate font-display text-[19px] font-semibold leading-snug tracking-[-0.015em]">
+          {entry.name}
+        </h3>
+      </div>
+      <div className="relative mt-5 flex items-center justify-between gap-2 border-t border-base-300/60 pt-3">
+        {people.length > 0 ? (
+          <AvatarStack
+            people={people}
+            max={4}
+            size="sm"
+            label={peopleLabel(entry, people)}
+          />
+        ) : (
+          <span className="h-7" />
+        )}
+        <span className="inline-flex items-center gap-1 text-xs font-medium text-base-content/60 transition-colors group-hover:text-primary">
+          Open
+          <Icon
+            name="arrowRight"
+            size={14}
+            className="transition-transform group-hover:translate-x-0.5"
+          />
+        </span>
+      </div>
     </ChildLink>
   );
 }
 
 function ChildRow({
   entry,
+  people,
   showKind = false,
 }: {
   entry: ChildEntry;
+  people: AvatarPerson[];
   showKind?: boolean;
 }) {
   const visual = kindVisual(entry.kind);
@@ -259,12 +334,16 @@ function ChildRow({
           </span>
         )}
       </span>
-      <span className="hidden shrink-0 items-center gap-1.5 text-xs text-base-content/65 sm:inline-flex">
-        <Icon
-          name={entry.visibility === "public" ? "globe" : "lock"}
-          size={13}
+      {people.length > 0 && (
+        <AvatarStack
+          people={people}
+          max={3}
+          size="xs"
+          label={peopleLabel(entry, people)}
         />
-        {entry.visibility === "public" ? "Public" : "Private"}
+      )}
+      <span className="hidden shrink-0 sm:inline-flex">
+        <VisibilityBadge visibility={entry.visibility} />
       </span>
       <span className="hidden shrink-0 text-xs text-base-content/65 md:block">
         Updated {formatDate(entry.updatedAt ?? entry.createdAt)}
@@ -298,6 +377,15 @@ export default function ChildrenBrowser({
 }: ChildrenBrowserProps) {
   const [grouped, setGrouped] = useState(readGroupedPreference);
   const [sort, setSort] = useState<SortKey>(readSortPreference);
+  const members = useQuery(api.functions.user.listMembers);
+
+  const memberById = useMemo(() => {
+    const map = new Map<string, MemberInfo>();
+    for (const member of members ?? []) {
+      map.set(member._id, member);
+    }
+    return map;
+  }, [members]);
 
   useEffect(() => {
     try {
@@ -319,6 +407,32 @@ export default function ChildrenBrowser({
   const rooms = sorted.filter((entry) => entry.kind === "room");
   const folders = sorted.filter((entry) => entry.kind === "folder");
   const files = sorted.filter((entry) => entry.kind === "file");
+
+  const peopleFor = (entry: ChildEntry): AvatarPerson[] => {
+    const userIds: Id<"users">[] = [entry.ownerId];
+    if (entry.visibility === "private") {
+      for (const grant of entry.accessGrants) {
+        if (!userIds.includes(grant.userId)) {
+          userIds.push(grant.userId);
+        }
+      }
+    }
+    return userIds.flatMap((userId) => {
+      const member = memberById.get(userId);
+      if (!member) return [];
+      return [
+        {
+          id: userId,
+          name:
+            member.nickname ??
+            member.name ??
+            member.username ??
+            "Family member",
+          seed: userId,
+        },
+      ];
+    });
+  };
 
   return (
     <div className="space-y-4">
@@ -374,6 +488,7 @@ export default function ChildrenBrowser({
                     <ChildTile
                       key={`${entry.kind}-${entry.id}`}
                       entry={entry}
+                      people={peopleFor(entry)}
                     />
                   ))}
                 </div>
@@ -387,6 +502,7 @@ export default function ChildrenBrowser({
                     <ChildTile
                       key={`${entry.kind}-${entry.id}`}
                       entry={entry}
+                      people={peopleFor(entry)}
                     />
                   ))}
                 </div>
@@ -398,7 +514,7 @@ export default function ChildrenBrowser({
                 <ul className="divide-y divide-base-300/60 overflow-hidden rounded-2xl border border-base-300/70 bg-base-100">
                   {files.map((entry) => (
                     <li key={`${entry.kind}-${entry.id}`}>
-                      <ChildRow entry={entry} />
+                      <ChildRow entry={entry} people={peopleFor(entry)} />
                     </li>
                   ))}
                 </ul>
@@ -409,7 +525,7 @@ export default function ChildrenBrowser({
           <ul className="divide-y divide-base-300/60 overflow-hidden rounded-2xl border border-base-300/70 bg-base-100">
             {sorted.map((entry) => (
               <li key={`${entry.kind}-${entry.id}`}>
-                <ChildRow entry={entry} showKind />
+                <ChildRow entry={entry} people={peopleFor(entry)} showKind />
               </li>
             ))}
           </ul>
@@ -438,7 +554,7 @@ export default function ChildrenBrowser({
                   <ul className="divide-y divide-base-300/60">
                     {group.items.map((entry) => (
                       <li key={`${entry.kind}-${entry.id}`}>
-                        <ChildRow entry={entry} />
+                        <ChildRow entry={entry} people={peopleFor(entry)} />
                       </li>
                     ))}
                   </ul>
@@ -455,7 +571,11 @@ export default function ChildrenBrowser({
               <ul className="divide-y divide-base-300/60">
                 {sorted.map((entry) => (
                   <li key={`${entry.kind}-${entry.id}`}>
-                    <ChildRow entry={entry} showKind />
+                    <ChildRow
+                      entry={entry}
+                      people={peopleFor(entry)}
+                      showKind
+                    />
                   </li>
                 ))}
               </ul>

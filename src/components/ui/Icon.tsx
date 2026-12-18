@@ -26,7 +26,9 @@ export type IconName =
   | "x"
   | "palette"
   | "grid"
-  | "sort";
+  | "sort"
+  | "menu"
+  | "edit";
 
 const paths: Record<IconName, ReactNode> = {
   home: (
@@ -195,6 +197,19 @@ const paths: Record<IconName, ReactNode> = {
       <path d="M4 18h4" />
       <path d="M17.5 5v14" />
       <path d="m14 15.5 3.5 3.5 3.5-3.5" />
+    </>
+  ),
+  menu: (
+    <>
+      <path d="M4 7h16" />
+      <path d="M4 12h16" />
+      <path d="M4 17h16" />
+    </>
+  ),
+  edit: (
+    <>
+      <path d="M4 20h4l10.5-10.5a2.12 2.12 0 0 0-3-3L5 17v3z" />
+      <path d="m13.5 6.5 4 4" />
     </>
   ),
 };

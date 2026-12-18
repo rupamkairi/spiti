@@ -13,7 +13,6 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as AuthIndexRouteImport } from './routes/auth/index'
 import { Route as FilesFileIdRouteImport } from './routes/files/$fileId'
 import { Route as FoldersFolderIdRouteImport } from './routes/folders/$folderId'
-import { Route as ObjectsIndexRouteImport } from './routes/objects/index'
 import { Route as RoomsIndexRouteImport } from './routes/rooms/index'
 import { Route as RoomsRoomIdRouteImport } from './routes/rooms/$roomId'
 import { Route as SettingsIndexRouteImport } from './routes/settings/index'
@@ -37,11 +36,6 @@ const FilesFileIdRoute = FilesFileIdRouteImport.update({
 const FoldersFolderIdRoute = FoldersFolderIdRouteImport.update({
   id: '/folders/$folderId',
   path: '/folders/$folderId',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const ObjectsIndexRoute = ObjectsIndexRouteImport.update({
-  id: '/objects/',
-  path: '/objects/',
   getParentRoute: () => rootRouteImport,
 } as any)
 const RoomsIndexRoute = RoomsIndexRouteImport.update({
@@ -71,7 +65,6 @@ export interface FileRoutesByFullPath {
   '/folders/$folderId': typeof FoldersFolderIdRoute
   '/rooms/$roomId': typeof RoomsRoomIdRoute
   '/auth/': typeof AuthIndexRoute
-  '/objects/': typeof ObjectsIndexRoute
   '/rooms/': typeof RoomsIndexRoute
   '/settings/': typeof SettingsIndexRoute
   '/users/': typeof UsersIndexRoute
@@ -82,7 +75,6 @@ export interface FileRoutesByTo {
   '/folders/$folderId': typeof FoldersFolderIdRoute
   '/rooms/$roomId': typeof RoomsRoomIdRoute
   '/auth': typeof AuthIndexRoute
-  '/objects': typeof ObjectsIndexRoute
   '/rooms': typeof RoomsIndexRoute
   '/settings': typeof SettingsIndexRoute
   '/users': typeof UsersIndexRoute
@@ -94,7 +86,6 @@ export interface FileRoutesById {
   '/folders/$folderId': typeof FoldersFolderIdRoute
   '/rooms/$roomId': typeof RoomsRoomIdRoute
   '/auth/': typeof AuthIndexRoute
-  '/objects/': typeof ObjectsIndexRoute
   '/rooms/': typeof RoomsIndexRoute
   '/settings/': typeof SettingsIndexRoute
   '/users/': typeof UsersIndexRoute
@@ -107,7 +98,6 @@ export interface FileRouteTypes {
     | '/folders/$folderId'
     | '/rooms/$roomId'
     | '/auth/'
-    | '/objects/'
     | '/rooms/'
     | '/settings/'
     | '/users/'
@@ -118,7 +108,6 @@ export interface FileRouteTypes {
     | '/folders/$folderId'
     | '/rooms/$roomId'
     | '/auth'
-    | '/objects'
     | '/rooms'
     | '/settings'
     | '/users'
@@ -129,7 +118,6 @@ export interface FileRouteTypes {
     | '/folders/$folderId'
     | '/rooms/$roomId'
     | '/auth/'
-    | '/objects/'
     | '/rooms/'
     | '/settings/'
     | '/users/'
@@ -141,7 +129,6 @@ export interface RootRouteChildren {
   FoldersFolderIdRoute: typeof FoldersFolderIdRoute
   RoomsRoomIdRoute: typeof RoomsRoomIdRoute
   AuthIndexRoute: typeof AuthIndexRoute
-  ObjectsIndexRoute: typeof ObjectsIndexRoute
   RoomsIndexRoute: typeof RoomsIndexRoute
   SettingsIndexRoute: typeof SettingsIndexRoute
   UsersIndexRoute: typeof UsersIndexRoute
@@ -175,13 +162,6 @@ declare module '@tanstack/react-router' {
       path: '/folders/$folderId'
       fullPath: '/folders/$folderId'
       preLoaderRoute: typeof FoldersFolderIdRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/objects/': {
-      id: '/objects/'
-      path: '/objects'
-      fullPath: '/objects/'
-      preLoaderRoute: typeof ObjectsIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/rooms/': {
@@ -221,7 +201,6 @@ const rootRouteChildren: RootRouteChildren = {
   FoldersFolderIdRoute: FoldersFolderIdRoute,
   RoomsRoomIdRoute: RoomsRoomIdRoute,
   AuthIndexRoute: AuthIndexRoute,
-  ObjectsIndexRoute: ObjectsIndexRoute,
   RoomsIndexRoute: RoomsIndexRoute,
   SettingsIndexRoute: SettingsIndexRoute,
   UsersIndexRoute: UsersIndexRoute,

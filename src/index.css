@@ -40,42 +40,6 @@
   --noise: 0;
 }
 
-/* ---------- Theme: Fjord (light, cool mist + cobalt) ---------- */
-@plugin "daisyui/theme" {
-  name: "fjord";
-  default: false;
-  prefersdark: false;
-  color-scheme: light;
-  --color-base-100: oklch(97.6% 0.009 230);
-  --color-base-200: oklch(94.8% 0.013 230);
-  --color-base-300: oklch(88.6% 0.02 230);
-  --color-base-content: oklch(23% 0.03 250);
-  --color-primary: oklch(45% 0.105 250);
-  --color-primary-content: oklch(97.5% 0.012 250);
-  --color-secondary: oklch(55% 0.085 200);
-  --color-secondary-content: oklch(97.5% 0.01 200);
-  --color-accent: oklch(58% 0.105 32);
-  --color-accent-content: oklch(97.5% 0.01 32);
-  --color-neutral: oklch(27% 0.03 250);
-  --color-neutral-content: oklch(95% 0.01 230);
-  --color-info: oklch(52% 0.11 240);
-  --color-info-content: oklch(97% 0.01 240);
-  --color-success: oklch(46% 0.1 165);
-  --color-success-content: oklch(97% 0.01 165);
-  --color-warning: oklch(76% 0.14 80);
-  --color-warning-content: oklch(28% 0.05 70);
-  --color-error: oklch(50% 0.17 27);
-  --color-error-content: oklch(97% 0.01 25);
-  --radius-selector: 0.5rem;
-  --radius-field: 0.625rem;
-  --radius-box: 1rem;
-  --size-selector: 0.25rem;
-  --size-field: 0.25rem;
-  --border: 1px;
-  --depth: 0;
-  --noise: 0;
-}
-
 /* ---------- Theme: Dusk (dark, warm timber + amber) ---------- */
 @plugin "daisyui/theme" {
   name: "dusk";
@@ -112,40 +76,281 @@
   --noise: 0;
 }
 
-/* ---------- Theme: Pine (dark, forest + moss) ---------- */
-@plugin "daisyui/theme" {
-  name: "pine";
-  default: false;
-  prefersdark: false;
-  color-scheme: dark;
-  --color-base-100: oklch(19.5% 0.022 158);
-  --color-base-200: oklch(23.5% 0.026 158);
-  --color-base-300: oklch(30% 0.03 158);
-  --color-base-content: oklch(92% 0.018 95);
-  --color-primary: oklch(79% 0.12 120);
-  --color-primary-content: oklch(24% 0.05 150);
-  --color-secondary: oklch(68% 0.09 70);
-  --color-secondary-content: oklch(24% 0.04 70);
-  --color-accent: oklch(70% 0.08 220);
+/* ---------- Container themes (rooms & folders) ---------- */
+/* Full palettes scoped by `data-container-theme` on the app shell. While a
+   themed room or folder is open, its surfaces, ink and accents replace the
+   house theme's; the light palettes tint Daylight and the `[data-theme="dusk"]`
+   variants tint Dusk so the folder keeps the current light/dark mode. */
+[data-container-theme="clay"] {
+  --color-base-100: oklch(97.6% 0.012 60);
+  --color-base-200: oklch(94.8% 0.017 58);
+  --color-base-300: oklch(88.8% 0.024 55);
+  --color-base-content: oklch(24% 0.025 45);
+  --color-primary: oklch(52% 0.125 42);
+  --color-primary-content: oklch(98% 0.012 60);
+  --color-secondary: oklch(60% 0.09 62);
+  --color-secondary-content: oklch(98% 0.01 62);
+  --color-accent: oklch(52% 0.08 230);
+  --color-accent-content: oklch(98% 0.01 230);
+  --color-neutral: oklch(28% 0.02 45);
+  --color-neutral-content: oklch(96% 0.012 60);
+  /* Clay: scattered warm specks, like craft paper. */
+  --container-pattern: radial-gradient(
+    color-mix(in oklab, var(--color-base-content) 7%, transparent) 1px,
+    transparent 1.2px
+  );
+  --container-pattern-size: 18px 18px;
+}
+
+[data-theme="dusk"] [data-container-theme="clay"] {
+  --color-base-100: oklch(20% 0.014 50);
+  --color-base-200: oklch(24% 0.018 48);
+  --color-base-300: oklch(31% 0.022 46);
+  --color-base-content: oklch(93% 0.014 70);
+  --color-primary: oklch(77% 0.105 45);
+  --color-primary-content: oklch(24% 0.045 45);
+  --color-secondary: oklch(72% 0.08 60);
+  --color-secondary-content: oklch(24% 0.04 60);
+  --color-accent: oklch(72% 0.08 230);
   --color-accent-content: oklch(23% 0.04 230);
-  --color-neutral: oklch(30% 0.03 158);
-  --color-neutral-content: oklch(92% 0.018 95);
-  --color-info: oklch(72% 0.1 225);
-  --color-info-content: oklch(22% 0.04 230);
-  --color-success: oklch(74% 0.12 140);
-  --color-success-content: oklch(22% 0.04 150);
-  --color-warning: oklch(82% 0.13 80);
-  --color-warning-content: oklch(27% 0.05 70);
-  --color-error: oklch(68% 0.15 25);
-  --color-error-content: oklch(23% 0.05 25);
-  --radius-selector: 0.5rem;
-  --radius-field: 0.625rem;
-  --radius-box: 1rem;
-  --size-selector: 0.25rem;
-  --size-field: 0.25rem;
-  --border: 1px;
-  --depth: 0;
-  --noise: 0;
+  --color-neutral: oklch(30% 0.02 48);
+  --color-neutral-content: oklch(93% 0.014 70);
+}
+
+[data-container-theme="cobalt"] {
+  --color-base-100: oklch(97.6% 0.009 230);
+  --color-base-200: oklch(94.8% 0.013 230);
+  --color-base-300: oklch(88.6% 0.02 230);
+  --color-base-content: oklch(23% 0.03 250);
+  --color-primary: oklch(48% 0.115 258);
+  --color-primary-content: oklch(98% 0.01 258);
+  --color-secondary: oklch(56% 0.09 235);
+  --color-secondary-content: oklch(98% 0.01 235);
+  --color-accent: oklch(58% 0.105 32);
+  --color-accent-content: oklch(97.5% 0.01 32);
+  --color-neutral: oklch(27% 0.03 250);
+  --color-neutral-content: oklch(95% 0.01 230);
+  /* Cobalt: fine blueprint grid. */
+  --container-pattern:
+    linear-gradient(
+      to right,
+      color-mix(in oklab, var(--color-base-content) 6%, transparent) 1px,
+      transparent 1px
+    ),
+    linear-gradient(
+      to bottom,
+      color-mix(in oklab, var(--color-base-content) 6%, transparent) 1px,
+      transparent 1px
+    );
+  --container-pattern-size: 28px 28px;
+}
+
+[data-theme="dusk"] [data-container-theme="cobalt"] {
+  --color-base-100: oklch(20% 0.015 255);
+  --color-base-200: oklch(24% 0.018 253);
+  --color-base-300: oklch(31% 0.022 252);
+  --color-base-content: oklch(93% 0.012 240);
+  --color-primary: oklch(73% 0.105 255);
+  --color-primary-content: oklch(22% 0.04 255);
+  --color-secondary: oklch(70% 0.08 235);
+  --color-secondary-content: oklch(22% 0.04 235);
+  --color-accent: oklch(72% 0.1 32);
+  --color-accent-content: oklch(23% 0.04 32);
+  --color-neutral: oklch(30% 0.02 252);
+  --color-neutral-content: oklch(93% 0.012 240);
+}
+
+[data-container-theme="plum"] {
+  --color-base-100: oklch(97.5% 0.011 325);
+  --color-base-200: oklch(94.8% 0.016 325);
+  --color-base-300: oklch(88.8% 0.024 320);
+  --color-base-content: oklch(24% 0.025 315);
+  --color-primary: oklch(46% 0.115 315);
+  --color-primary-content: oklch(98% 0.01 315);
+  --color-secondary: oklch(58% 0.09 335);
+  --color-secondary-content: oklch(98% 0.01 335);
+  --color-accent: oklch(60% 0.1 70);
+  --color-accent-content: oklch(98% 0.01 70);
+  --color-neutral: oklch(28% 0.025 315);
+  --color-neutral-content: oklch(96% 0.01 320);
+  /* Plum: quiet crosshatch. */
+  --container-pattern:
+    repeating-linear-gradient(
+      45deg,
+      color-mix(in oklab, var(--color-base-content) 5%, transparent) 0 1px,
+      transparent 1px 16px
+    ),
+    repeating-linear-gradient(
+      -45deg,
+      color-mix(in oklab, var(--color-base-content) 5%, transparent) 0 1px,
+      transparent 1px 16px
+    );
+  --container-pattern-size: auto;
+}
+
+[data-theme="dusk"] [data-container-theme="plum"] {
+  --color-base-100: oklch(20% 0.016 318);
+  --color-base-200: oklch(24% 0.02 316);
+  --color-base-300: oklch(31% 0.024 314);
+  --color-base-content: oklch(93% 0.014 320);
+  --color-primary: oklch(75% 0.1 315);
+  --color-primary-content: oklch(23% 0.04 315);
+  --color-secondary: oklch(70% 0.08 335);
+  --color-secondary-content: oklch(23% 0.04 335);
+  --color-accent: oklch(78% 0.1 70);
+  --color-accent-content: oklch(25% 0.04 70);
+  --color-neutral: oklch(30% 0.024 316);
+  --color-neutral-content: oklch(93% 0.014 320);
+}
+
+[data-container-theme="teal"] {
+  --color-base-100: oklch(97.6% 0.008 190);
+  --color-base-200: oklch(94.8% 0.012 190);
+  --color-base-300: oklch(88.8% 0.018 188);
+  --color-base-content: oklch(23% 0.02 200);
+  --color-primary: oklch(46% 0.09 190);
+  --color-primary-content: oklch(98% 0.01 190);
+  --color-secondary: oklch(56% 0.08 175);
+  --color-secondary-content: oklch(98% 0.01 175);
+  --color-accent: oklch(56% 0.09 60);
+  --color-accent-content: oklch(98% 0.01 60);
+  --color-neutral: oklch(28% 0.02 195);
+  --color-neutral-content: oklch(96% 0.008 190);
+  /* Teal: slow ripples spreading from the top corner. */
+  --container-pattern: repeating-radial-gradient(
+    circle at 100% 0%,
+    transparent 0 30px,
+    color-mix(in oklab, var(--color-base-content) 6%, transparent) 30px 31px
+  );
+  --container-pattern-size: auto;
+}
+
+[data-theme="dusk"] [data-container-theme="teal"] {
+  --color-base-100: oklch(19.5% 0.012 195);
+  --color-base-200: oklch(23.5% 0.015 193);
+  --color-base-300: oklch(30% 0.02 190);
+  --color-base-content: oklch(93% 0.012 185);
+  --color-primary: oklch(75% 0.09 185);
+  --color-primary-content: oklch(22% 0.04 190);
+  --color-secondary: oklch(72% 0.07 175);
+  --color-secondary-content: oklch(22% 0.04 175);
+  --color-accent: oklch(80% 0.09 65);
+  --color-accent-content: oklch(25% 0.04 65);
+  --color-neutral: oklch(30% 0.018 192);
+  --color-neutral-content: oklch(93% 0.012 185);
+}
+
+[data-container-theme="amber"] {
+  --color-base-100: oklch(97.8% 0.012 85);
+  --color-base-200: oklch(95% 0.018 82);
+  --color-base-300: oklch(89% 0.028 78);
+  --color-base-content: oklch(25% 0.02 70);
+  --color-primary: oklch(58% 0.12 78);
+  --color-primary-content: oklch(25% 0.045 75);
+  --color-secondary: oklch(64% 0.1 62);
+  --color-secondary-content: oklch(25% 0.04 62);
+  --color-accent: oklch(50% 0.09 240);
+  --color-accent-content: oklch(98% 0.01 240);
+  --color-neutral: oklch(29% 0.02 70);
+  --color-neutral-content: oklch(96% 0.012 85);
+  /* Amber: soft sunrays from the top of the page. */
+  --container-pattern: repeating-conic-gradient(
+    from 0deg at 50% -10%,
+    color-mix(in oklab, var(--color-base-content) 5%, transparent) 0deg 1.5deg,
+    transparent 1.5deg 12deg
+  );
+  --container-pattern-size: auto;
+}
+
+[data-theme="dusk"] [data-container-theme="amber"] {
+  --color-base-100: oklch(20.5% 0.014 70);
+  --color-base-200: oklch(24.5% 0.017 68);
+  --color-base-300: oklch(31.5% 0.022 66);
+  --color-base-content: oklch(93% 0.014 85);
+  --color-primary: oklch(82% 0.12 82);
+  --color-primary-content: oklch(25% 0.05 78);
+  --color-secondary: oklch(76% 0.09 65);
+  --color-secondary-content: oklch(24% 0.04 65);
+  --color-accent: oklch(72% 0.08 235);
+  --color-accent-content: oklch(23% 0.04 235);
+  --color-neutral: oklch(30% 0.02 70);
+  --color-neutral-content: oklch(93% 0.014 85);
+}
+
+[data-container-theme="rose"] {
+  --color-base-100: oklch(97.6% 0.01 12);
+  --color-base-200: oklch(94.8% 0.015 12);
+  --color-base-300: oklch(88.8% 0.022 10);
+  --color-base-content: oklch(24% 0.022 10);
+  --color-primary: oklch(50% 0.135 12);
+  --color-primary-content: oklch(98% 0.01 12);
+  --color-secondary: oklch(60% 0.1 28);
+  --color-secondary-content: oklch(98% 0.01 28);
+  --color-accent: oklch(52% 0.09 250);
+  --color-accent-content: oklch(98% 0.01 250);
+  --color-neutral: oklch(28% 0.02 12);
+  --color-neutral-content: oklch(96% 0.01 12);
+  /* Rose: loose petals in two sizes. */
+  --container-pattern:
+    radial-gradient(
+      circle at 6px 6px,
+      color-mix(in oklab, var(--color-base-content) 7%, transparent) 2.5px,
+      transparent 3px
+    ),
+    radial-gradient(
+      circle at 18px 18px,
+      color-mix(in oklab, var(--color-base-content) 5%, transparent) 1.5px,
+      transparent 2px
+    );
+  --container-pattern-size: 24px 24px;
+}
+
+/* House palette for previews nested inside a themed surface. */
+[data-container-theme="house"] {
+  --color-base-100: oklch(97.9% 0.008 85);
+  --color-base-200: oklch(95.2% 0.011 85);
+  --color-base-300: oklch(89.2% 0.015 82);
+  --color-base-content: oklch(24% 0.018 65);
+  --color-primary: oklch(42% 0.075 155);
+  --color-primary-content: oklch(97.5% 0.015 150);
+  --color-secondary: oklch(58% 0.105 60);
+  --color-secondary-content: oklch(98% 0.01 80);
+  --color-accent: oklch(52% 0.085 245);
+  --color-accent-content: oklch(97.5% 0.01 245);
+  --color-neutral: oklch(28% 0.02 65);
+  --color-neutral-content: oklch(96% 0.01 85);
+  --container-pattern: none;
+  --container-pattern-size: auto;
+}
+
+[data-theme="dusk"] [data-container-theme="house"] {
+  --color-base-100: oklch(20.5% 0.012 70);
+  --color-base-200: oklch(24.5% 0.014 70);
+  --color-base-300: oklch(31% 0.018 70);
+  --color-base-content: oklch(93% 0.014 85);
+  --color-primary: oklch(80% 0.115 80);
+  --color-primary-content: oklch(25% 0.04 70);
+  --color-secondary: oklch(68% 0.09 30);
+  --color-secondary-content: oklch(24% 0.04 30);
+  --color-accent: oklch(72% 0.08 230);
+  --color-accent-content: oklch(23% 0.04 240);
+  --color-neutral: oklch(30% 0.02 70);
+  --color-neutral-content: oklch(93% 0.014 85);
+}
+
+[data-theme="dusk"] [data-container-theme="rose"] {
+  --color-base-100: oklch(20% 0.014 8);
+  --color-base-200: oklch(24% 0.018 8);
+  --color-base-300: oklch(31% 0.024 8);
+  --color-base-content: oklch(93% 0.012 20);
+  --color-primary: oklch(76% 0.105 12);
+  --color-primary-content: oklch(23% 0.05 12);
+  --color-secondary: oklch(72% 0.08 28);
+  --color-secondary-content: oklch(23% 0.04 28);
+  --color-accent: oklch(72% 0.08 250);
+  --color-accent-content: oklch(23% 0.04 250);
+  --color-neutral: oklch(30% 0.02 8);
+  --color-neutral-content: oklch(93% 0.012 20);
 }
 
 @theme {
@@ -217,6 +422,14 @@
     background-color: var(--color-base-100);
     border: 1px solid color-mix(in oklab, var(--color-base-content) 11%, transparent);
     border-radius: var(--radius-box);
+  }
+
+  /* App shell and theme swatches: base surface plus the active folder pattern. */
+  .container-surface,
+  .container-pattern-swatch {
+    background-color: var(--color-base-100);
+    background-image: var(--container-pattern, none);
+    background-size: var(--container-pattern-size, auto);
   }
 
   .title-input {

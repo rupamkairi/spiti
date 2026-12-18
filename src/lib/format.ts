@@ -29,7 +29,13 @@ export function initialOf(value: string | undefined | null): string {
 }
 
 export function roleLabel(role: "owner" | "member" | undefined): string {
-  return role === "owner" ? "House owner" : "Member";
+  return role === "owner" ? "House Owner" : "Family Member";
+}
+
+export function visibilityLabel(
+  visibility: "public" | "private" | undefined,
+): string {
+  return visibility === "public" ? "House" : "Private";
 }
 
 export function useDocumentTitle(title: string) {

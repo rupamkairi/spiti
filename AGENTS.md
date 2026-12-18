@@ -8,12 +8,15 @@ recommended components may all have changed. Before writing any Convex code,
 read `node_modules/convex/docs/what-to-use-when.md` first, then the relevant
 guide in `node_modules/convex/docs/`. They match the installed version.
 
-`node_modules/convex/docs/index.md` lists every page.
+<!-- prettier-ignore -->
+If your user has no Convex account, `npx convex dev` runs a backend on this
+machine only. To put the app online without an account, follow
+`node_modules/convex/docs/auth.md`.
 
-`bunx convex dev` adds this block back if it's removed, so commit it with your
+`npx convex dev` adds this block back if it's removed, so commit it with your
 work.
 
-<!-- To turn this off, run bunx convex ai-files disable. -->
+<!-- To turn this off, run npx convex ai-files disable. -->
 <!-- END:convex-agent-rules -->
 
 # Spiti
@@ -46,8 +49,13 @@ Convex + React (Vite) app.
 - **Access model**: every folder/room/file has `visibility`
   (`"public" | "private"`) and `accessGrants: [{ userId, level: "view" |
   "edit" }]`.
-  - Node owner (`ownerId`, the creator) can edit, delete, and manage access.
-    Only the owner can delete (folders only when empty) or change access.
+  - **Roles are equal in the house**: house Owner and members have the same
+    content rights; only the Owner can add members or change roles.
+  - **Public content is fully shared**: every member gets full rights on
+    public rooms/folders/files (view, edit, create children, delete, manage
+    access). Private content is limited to its node owner and explicit
+    grantees; only the node owner can delete or change access on private nodes
+    (folders only when empty).
   - `view` = read-only. `edit` = edit content/names, attach/detach objects,
     and create children inside a folder/container.
   - Defaults: Hall children are `public` by default (creator can still choose
@@ -65,9 +73,10 @@ Convex + React (Vite) app.
 - **Profiles**: users manage `name`, optional `nickname`, and optional
   `birthday` (`YYYY-MM-DD`); age is derived. House Owner manages members/roles.
 - **UX**: login lands on Hall (`/` redirects to the hall room). Navigation:
-  Hall (Home), Rooms, Objects, Users, Settings. Room and Folder pages expose
+  Hall (Home), Household, Settings. Room and Folder pages expose
   one **New** menu (Room / Folder / File, with "Create as room" when making a
-  folder); children can be grouped by type or listed together and sorted
+  folder), plus a **Theme** popover and owner-only **Access**/delete controls in
+  the same header; children can be grouped by type or listed together and sorted
   (name A–Z/Z–A, date newest/oldest), with preferences persisted in
   `localStorage`. Design system, themes, and shell are documented in
   `DESIGN.md`; product truth in `PRODUCT.md`; data/API details in
@@ -95,9 +104,12 @@ Convex + React (Vite) app.
     `phone`. Created by `convex/users.ts:createUser` (first = owner + seed
     Hall; later = member).
   - `folders`: `name`, `ownerId`, `parentId` (`Id<"folders"> | null`), `kind:
-    "room" | "folder"`, `visibility`, `accessGrants`, optional `slug`,
-    `createdAt`, `updatedAt`; indexes `by_parentId`, `by_ownerId`,
-    `by_slug`.
+    "room" | "folder"`, `visibility`, `accessGrants`, optional `theme`
+    (`clay | cobalt | plum | teal | amber | rose | custom`; absent = house
+    theme), optional `themeCustom` (`{ base, accent, backgroundStorageId? }`
+    for custom themes; background lives in Convex Storage, 5 MB max, JPEG/
+    PNG/WebP/AVIF), optional `slug`, `createdAt`, `updatedAt`; indexes
+    `by_parentId`, `by_ownerId`, `by_slug`.
   - `files`: `name`, `ownerId`, `parentId` (`Id<"folders">`), `contentId`,
     `visibility`, `accessGrants`, timestamps; indexes `by_parentId`,
     `by_ownerId`, `by_contentId`.
@@ -113,6 +125,8 @@ Convex + React (Vite) app.
 - **Convex function modules** (`convex/functions/`):
   - `folder.ts`: `getHallRoom`, `listRooms`, `listFolders`, `listChildren`,
     `getFolder`, `getFolderPath`, `createRoom`, `createFolder`, `setFolderAccess`,
+    `renameFolder`, `generateThemeUploadUrl`, `setFolderTheme` (validates
+    custom colors and uploaded background, deletes replaced blobs),
     `deleteFolder`.
   - `file.ts`: `listFiles`, `getFile`, `getFileObjects`, `createFile`,
     `editFile`, `attachObjectToFile`, `detachObjectFromFile`, `setFileAccess`,
@@ -122,14 +136,14 @@ Convex + React (Vite) app.
   - `user.ts`: `currentUser`, `listMembers`, `updateProfile`, `addMember`,
     `setMemberRole`.
 - **Routes** (`src/routes/`): `/` (redirects to Hall), `/rooms`,
-  `/rooms/$roomId`, `/folders/$folderId`, `/files/$fileId`, `/objects`,
-  `/users`, `/settings`, `/auth/` (sign in / sign up toggle). Shell/sidebar and
+  `/rooms/$roomId`, `/folders/$folderId`, `/files/$fileId`,
+  `/users`, `/settings`, `/auth/` (sign in / sign up toggle). Shell/masthead and
   theme in `src/routes/__root.tsx`, `src/lib/theme.tsx`, `src/index.css`.
 - **UI components**: `src/components/filesystem/` (RoomsView, RoomView,
   FolderView, ChildrenBrowser, CreateNodeModal), `access/` (AccessDialog),
-  `editors/` (TipTap editor + Object node), `objects/` (upload/link/preview),
-  `ui/` (Icon, ActionMenu, Breadcrumbs, etc.). Themes: Daylight, Fjord, Dusk,
-  Pine + Match system (persisted in `localStorage`, applied pre-paint via
+  `editors/` (TipTap editor + Object node), `objects/` (preview),
+  `ui/` (Icon, ActionMenu, Breadcrumbs, etc.). House themes: Daylight, Dusk +
+  Match system (persisted in `localStorage`, applied pre-paint via
   `index.html`).
 - **Local test credentials**: stored in `TESTING.local.md` (gitignored; do not
   commit).

@@ -8,11 +8,14 @@ import AccessDialog from "../access/AccessDialog";
 import Button from "../editors/Buttons";
 import Icon from "../ui/Icon";
 import EmptyState from "../ui/EmptyState";
-import ActionMenu from "../ui/ActionMenu";
 import VisibilityBadge from "../ui/VisibilityBadge";
+import EditableTitle from "../ui/EditableTitle";
 import { Breadcrumbs, CrumbCurrent, CrumbSeparator } from "../ui/Breadcrumbs";
 import ChildrenBrowser, { buildChildEntries } from "./ChildrenBrowser";
+import ContainerActions from "./ContainerActions";
+import { useApplyContainerTheme } from "../theme/ContainerThemeProvider";
 import { formatDate, useDocumentTitle } from "@/lib/format";
+import { resolveContainerTheme } from "@/lib/containerTheme";
 
 interface FolderViewProps {
   containerId: Id<"folders">;
@@ -23,6 +26,15 @@ export default function FolderView({ containerId }: FolderViewProps) {
   const folderData = useQuery(api.functions.folder.getFolder, {
     folderId: containerId,
   });
+  useApplyContainerTheme(
+    folderData === undefined
+      ? null
+      : resolveContainerTheme(
+          folderData.folder.theme,
+          folderData.folder.themeCustom,
+          folderData.themeBackgroundUrl,
+        ),
+  );
   const children = useQuery(api.functions.folder.listChildren, {
     parentId: containerId,
   });
@@ -30,6 +42,7 @@ export default function FolderView({ containerId }: FolderViewProps) {
     folderId: containerId,
   });
   const deleteFolder = useMutation(api.functions.folder.deleteFolder);
+  const renameFolder = useMutation(api.functions.folder.renameFolder);
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
   const [createKind, setCreateKind] = useState<"room" | "folder" | "file">(
     "folder",
@@ -59,6 +72,7 @@ export default function FolderView({ containerId }: FolderViewProps) {
   }
 
   const { folder, access } = folderData;
+  const hasTheme = folder.theme !== undefined;
   const entries = buildChildEntries(children);
   const isEmpty = entries.length === 0;
   const canCreate = access === "owner" || access === "edit";
@@ -140,12 +154,23 @@ export default function FolderView({ containerId }: FolderViewProps) {
       <header className="flex flex-wrap items-start justify-between gap-x-6 gap-y-4">
         <div className="min-w-0 max-w-2xl">
           <div className="flex flex-wrap items-center gap-2.5">
-            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-base-200/80 text-base-content/65">
+            <span
+              className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${
+                hasTheme
+                  ? "bg-primary/12 text-primary"
+                  : "bg-base-200/80 text-base-content/65"
+              }`}
+            >
               <Icon name="folder" size={20} />
             </span>
-            <h1 className="min-w-0 break-words font-display text-3xl font-semibold tracking-[-0.025em] sm:text-4xl">
-              {folder.name}
-            </h1>
+            <EditableTitle
+              value={folder.name}
+              canEdit={canCreate}
+              entityLabel="folder"
+              onRename={async (name) => {
+                await renameFolder({ folderId: folder._id, name });
+              }}
+            />
             <VisibilityBadge visibility={folder.visibility} />
             {access === "view" && (
               <span className="rounded-full bg-base-200 px-2.5 py-1 text-xs font-medium text-base-content/65">
@@ -155,8 +180,8 @@ export default function FolderView({ containerId }: FolderViewProps) {
           </div>
           <p className="mt-2 text-sm leading-relaxed text-base-content/65">
             {folder.visibility === "public"
-              ? "Anyone in the house can open this folder."
-              : "Only you and the people you share it with can open this folder."}
+              ? "House — anyone in the house can open, edit, and share this folder."
+              : "Private — only you and the people you share it with can open this folder."}
             <span className="text-base-content/65">
               {" "}
               · Created {formatDate(folder.createdAt)}
@@ -164,33 +189,18 @@ export default function FolderView({ containerId }: FolderViewProps) {
           </p>
         </div>
 
-        {canCreate && (
-          <div className="flex flex-wrap items-center gap-2">
-            <ActionMenu
-              label="New"
-              items={[
-                {
-                  label: "Room",
-                  description: "Create a room inside here, with its own page",
-                  icon: "door",
-                  onSelect: () => openCreate("room"),
-                },
-                {
-                  label: "Folder",
-                  description: "Group related files and folders together",
-                  icon: "folder",
-                  onSelect: () => openCreate("folder"),
-                },
-                {
-                  label: "File",
-                  description: "A page for writing, with room for objects",
-                  icon: "file",
-                  onSelect: () => openCreate("file"),
-                },
-              ]}
-            />
-          </div>
-        )}
+        <ContainerActions
+          folderId={folder._id}
+          theme={folder.theme}
+          themeCustom={folder.themeCustom}
+          backgroundUrl={folderData.themeBackgroundUrl}
+          kind="folder"
+          access={access}
+          canDelete
+          onOpenAccess={() => setIsAccessOpen(true)}
+          onDelete={handleDelete}
+          onNew={openCreate}
+        />
       </header>
 
       {actionError && (
@@ -240,37 +250,6 @@ export default function FolderView({ containerId }: FolderViewProps) {
         </EmptyState>
       ) : (
         <ChildrenBrowser entries={entries} layout="folder" />
-      )}
-
-      {access === "owner" && (
-        <section className="mt-12 border-t border-base-300/70 pt-6">
-          <div className="flex flex-wrap items-center justify-between gap-4">
-            <div>
-              <h2 className="font-display text-base font-semibold">
-                Sharing & removal
-              </h2>
-              <p className="mt-1 max-w-xl text-sm text-base-content/65">
-                Change who can open this folder, or delete it once it is empty.
-              </p>
-            </div>
-            <div className="flex flex-wrap items-center gap-2">
-              <Button
-                className="btn btn-outline gap-2"
-                onClick={() => setIsAccessOpen(true)}
-              >
-                <Icon name="users" size={16} />
-                Access
-              </Button>
-              <Button
-                className="btn btn-ghost gap-2 text-error hover:bg-error/10"
-                onClick={handleDelete}
-              >
-                <Icon name="trash" size={16} />
-                Delete folder
-              </Button>
-            </div>
-          </div>
-        </section>
       )}
 
       <CreateNodeModal

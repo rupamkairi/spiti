@@ -11,9 +11,20 @@ import {
 } from "../lib/access";
 import {
   accessGrantsValidator,
+  containerThemeValidator,
+  customThemeValidator,
   folderKindValidator,
   visibilityValidator,
 } from "../lib/validators";
+
+const HEX_COLOR = /^#[0-9a-f]{6}$/i;
+const MAX_THEME_BACKGROUND_BYTES = 5 * 1024 * 1024;
+const ALLOWED_BACKGROUND_TYPES = new Set([
+  "image/jpeg",
+  "image/png",
+  "image/webp",
+  "image/avif",
+]);
 
 export const getHallRoom = query({
   args: {},
@@ -173,7 +184,12 @@ export const getFolder = query({
       throw new Error("Folder not found");
     }
 
-    return { folder, access };
+    const backgroundStorageId = folder.themeCustom?.backgroundStorageId;
+    const themeBackgroundUrl = backgroundStorageId
+      ? await ctx.storage.getUrl(backgroundStorageId)
+      : null;
+
+    return { folder, access, themeBackgroundUrl };
   },
 });
 
@@ -316,6 +332,144 @@ export const setFolderAccess = mutation({
   },
 });
 
+export const renameFolder = mutation({
+  args: {
+    folderId: v.id("folders"),
+    name: v.string(),
+  },
+  handler: async (ctx, args) => {
+    const userId = await getAuthUserId(ctx);
+    if (!userId) {
+      throw new Error("Unauthenticated");
+    }
+
+    const name = args.name.trim();
+    if (!name) {
+      throw new Error("Name is required");
+    }
+
+    const folder = await ctx.db.get("folders", args.folderId);
+    if (!folder) {
+      throw new Error("Folder not found");
+    }
+    const access = await getFolderAccess(ctx, userId, folder);
+    if (!canEdit(access)) {
+      throw new Error("You do not have permission to rename this folder");
+    }
+
+    await ctx.db.patch("folders", args.folderId, {
+      name,
+      updatedAt: new Date().toISOString(),
+    });
+  },
+});
+
+export const generateThemeUploadUrl = mutation({
+  args: {
+    folderId: v.id("folders"),
+  },
+  handler: async (ctx, args) => {
+    const userId = await getAuthUserId(ctx);
+    if (!userId) {
+      throw new Error("Unauthenticated");
+    }
+
+    const folder = await ctx.db.get("folders", args.folderId);
+    if (!folder) {
+      throw new Error("Folder not found");
+    }
+    const access = await getFolderAccess(ctx, userId, folder);
+    if (!canEdit(access)) {
+      throw new Error("You do not have permission to change this theme");
+    }
+
+    return await ctx.storage.generateUploadUrl();
+  },
+});
+
+export const setFolderTheme = mutation({
+  args: {
+    folderId: v.id("folders"),
+    theme: v.optional(containerThemeValidator),
+    customTheme: v.optional(customThemeValidator),
+  },
+  handler: async (ctx, args) => {
+    const userId = await getAuthUserId(ctx);
+    if (!userId) {
+      throw new Error("Unauthenticated");
+    }
+
+    const folder = await ctx.db.get("folders", args.folderId);
+    if (!folder) {
+      throw new Error("Folder not found");
+    }
+    const access = await getFolderAccess(ctx, userId, folder);
+    if (!canEdit(access)) {
+      throw new Error("You do not have permission to change this theme");
+    }
+
+    let nextCustom: Doc<"folders">["themeCustom"];
+    if (args.theme === "custom") {
+      if (!args.customTheme) {
+        throw new Error("Custom theme colors are required");
+      }
+      const base = args.customTheme.base.trim().toLowerCase();
+      const accent = args.customTheme.accent.trim().toLowerCase();
+      if (!HEX_COLOR.test(base) || !HEX_COLOR.test(accent)) {
+        throw new Error("Colors must be 6-digit hex values");
+      }
+
+      const backgroundStorageId =
+        args.customTheme.backgroundStorageId;
+      if (backgroundStorageId) {
+        const metadata = await ctx.db.system.get(
+          "_storage",
+          backgroundStorageId,
+        );
+        if (!metadata) {
+          throw new Error("Background image was not found");
+        }
+        if (
+          !metadata.contentType ||
+          !ALLOWED_BACKGROUND_TYPES.has(metadata.contentType)
+        ) {
+          throw new Error(
+            "Background must be a JPEG, PNG, WebP or AVIF image",
+          );
+        }
+        if (metadata.size > MAX_THEME_BACKGROUND_BYTES) {
+          throw new Error("Background image must be 5 MB or smaller");
+        }
+      }
+
+      nextCustom = {
+        base,
+        accent,
+        ...(backgroundStorageId ? { backgroundStorageId } : {}),
+      };
+    } else if (args.customTheme) {
+      throw new Error("Custom theme details require the custom theme");
+    }
+
+    const previousBackgroundId = folder.themeCustom?.backgroundStorageId;
+    const nextBackgroundId = nextCustom?.backgroundStorageId;
+
+    await ctx.db.patch("folders", args.folderId, {
+      theme: args.theme,
+      themeCustom: nextCustom,
+      updatedAt: new Date().toISOString(),
+    });
+
+    if (previousBackgroundId && previousBackgroundId !== nextBackgroundId) {
+      try {
+        await ctx.storage.delete(previousBackgroundId);
+      } catch {
+        // The previous blob may already be gone; the folder is saved anyway.
+      }
+    }
+  },
+});
+
 export const deleteFolder = mutation({
   args: {
     folderId: v.id("folders"),
@@ -355,6 +509,14 @@ export const deleteFolder = mutation({
       throw new Error("Only empty rooms and folders can be deleted");
     }
 
+    const backgroundId = folder.themeCustom?.backgroundStorageId;
     await ctx.db.delete("folders", args.folderId);
+    if (backgroundId) {
+      try {
+        await ctx.storage.delete(backgroundId);
+      } catch {
+        // Cleanup is best-effort; the folder itself is already removed.
+      }
+    }
   },
 });

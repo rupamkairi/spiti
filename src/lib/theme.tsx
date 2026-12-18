@@ -16,21 +16,9 @@ export const THEMES = [
     mode: "light",
   },
   {
-    id: "fjord",
-    name: "Fjord",
-    blurb: "Cool mist with cobalt accents.",
-    mode: "light",
-  },
-  {
     id: "dusk",
     name: "Dusk",
     blurb: "Lamplight on dark timber.",
-    mode: "dark",
-  },
-  {
-    id: "pine",
-    name: "Pine",
-    blurb: "A quiet forest after dark.",
     mode: "dark",
   },
 ] as const;

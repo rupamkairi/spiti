@@ -95,8 +95,9 @@ export default function AccessDialog(props: AccessDialogProps) {
               [
                 {
                   value: "public",
-                  label: "Public",
-                  description: "Everyone in the house can view it.",
+                  label: "House",
+                  description:
+                    "Everyone in the house can view, edit, and share it.",
                   icon: "globe" as const,
                 },
                 {
@@ -157,7 +158,7 @@ export default function AccessDialog(props: AccessDialogProps) {
               </div>
             ) : people.length === 0 ? (
               <p className="text-sm text-base-content/65">
-                No other members in the house yet.
+                No other family members here yet.
               </p>
             ) : (
               <div className="max-h-64 space-y-2 overflow-y-auto pr-1">
@@ -179,11 +180,12 @@ export default function AccessDialog(props: AccessDialogProps) {
                             member.username ??
                             "Unknown"}
                         </p>
-                        {(member.nickname || member.name) && member.username && (
-                          <p className="truncate text-xs text-base-content/65">
-                            {member.username}
-                          </p>
-                        )}
+                        {(member.nickname || member.name) &&
+                          member.username && (
+                            <p className="truncate text-xs text-base-content/65">
+                              {member.username}
+                            </p>
+                          )}
                       </div>
                     </div>
                     <select
@@ -197,7 +199,7 @@ export default function AccessDialog(props: AccessDialogProps) {
                         }));
                       }}
                       disabled={isSaving}
-                      aria-label={`Access for ${member.nickname ?? member.name ?? member.username ?? "member"}`}
+                      aria-label={`Access for ${member.nickname ?? member.name ?? member.username ?? "family member"}`}
                     >
                       <option value="none">No access</option>
                       <option value="view">Can view</option>
@@ -208,8 +210,8 @@ export default function AccessDialog(props: AccessDialogProps) {
               </div>
             )}
             <p className="text-xs leading-relaxed text-base-content/65">
-              View lets people read. Edit lets them change content. Only the
-              owner can delete or change access.
+              View lets them read. Edit lets them add and change things. Saving
+              applies to this item.
             </p>
           </div>
 

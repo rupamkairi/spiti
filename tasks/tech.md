@@ -22,7 +22,7 @@ This project utilizes a modern full-stack web development approach, incorporatin
 
 - **ESLint**: A pluggable linter tool for identifying and reporting on patterns found in JavaScript/TypeScript code.
 - **Prettier**: An opinionated code formatter that ensures consistent code style.
-- **npm-run-all2**: A CLI tool to run multiple npm scripts in parallel or sequentially.
+- **Bun**: A fast all-in-one JavaScript runtime, package manager, and script runner.
 
 ## Project Structure Highlights
 

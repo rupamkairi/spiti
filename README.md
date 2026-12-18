@@ -12,17 +12,17 @@ After the initial setup (<2 minutes) you'll have a working full-stack app using:
 
 ## Get started
 
-If you just cloned this codebase and didn't use `npm create convex`, run:
+If you just cloned this codebase and didn't use `bunx create-convex`, run:
 
 ```
-npm install
-npm run dev
+bun install
+bun run dev
 ```
 
 If you're reading this README on GitHub and want to use this template, run:
 
 ```
-npm create convex@latest -- -t react-vite-convexauth
+bunx create-convex@latest -- -t react-vite-convexauth
 ```
 
 For more information on how to configure Convex Auth, check out the [Convex Auth docs](https://labs.convex.dev/auth/).
